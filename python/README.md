@@ -6,7 +6,20 @@ Read either package's output with Polars. All local operations work offline.
 
 ## Install
 
-Use Python 3.12 or later. From the repository root, run
+Use Python 3.12 or later. For downloads, conversion and queries, run
+
+```sh
+python -m pip install 'ffiec-pq[download]'
+ffiec-pq doctor
+```
+
+For offline use, install `ffiec-pq` without the `download` extra.
+The [getting started guide](https://iangow.github.io/ffiec.pq/getting-started.html)
+shows how to build and query one quarter of Call Reports.
+
+### From a source checkout
+
+From the repository root, run
 
 ```sh
 cd python

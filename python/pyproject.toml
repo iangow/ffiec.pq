@@ -23,6 +23,7 @@ dependencies = [
 download = ["ffiec-data-collector>=2.0.0rc2,<3"]
 
 [project.urls]
+Documentation = "https://iangow.github.io/ffiec.pq/"
 Repository = "https://github.com/iangow/ffiec.pq"
 
 [project.scripts]
