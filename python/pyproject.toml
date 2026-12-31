@@ -1,0 +1,39 @@
+[build-system]
+requires = ["uv_build>=0.14,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "ffiec-pq"
+version = "0.1.0"
+description = "Convert FFIEC Call Report bulk archives to Parquet."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Ian D. Gow"}]
+dependencies = [
+    "polars>=2.0",
+    "pyarrow>=20",
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+download = ["ffiec-data-collector>=2.0.0rc2,<3"]
+
+[project.urls]
+Repository = "https://github.com/iangow/ffiec.pq"
+
+[project.scripts]
+ffiec-pq = "ffiec_pq._cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff"]
+
+[tool.ruff]
+line-length = 79
+
+[tool.uv.build-backend]
+source-include = ["tests/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -13,6 +13,9 @@ The package is designed around a local data repository:
 If `RAW_DATA_DIR` or `DATA_DIR` is not set, `ffiec.pq` will ask for the
 directory the first time it needs it in an interactive R session.
 
+For the Python package and the `ffiec-pq` command, see the [Python
+guide](python/README.md).
+
 ## Installation
 
 ``` r
