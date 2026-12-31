@@ -416,46 +416,47 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p><a href="../articles/using-call-reports-r.html">R and DuckDB version</a></p>
-<p>I start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow <a href="../getting-started.html#install">Get started</a> to install <code>ffiec-pq</code> with the <code>download</code> extra and set the two parent directories. For the chart also install <code>matplotlib</code>.</p>
+<p>I start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow <a href="../getting-started.html#install">Get started</a> to install <code>ffiec-pq</code> with the <code>download</code> extra and set the two parent directories. For the chart I use <a href="https://iangow.github.io/plotnine_polars/"><code>plotnine_polars</code></a>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install plotnine-polars</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <section id="prepare-five-quarters" class="level2">
 <h2 class="anchored" data-anchor-id="prepare-five-quarters">Prepare five quarters</h2>
 <p>I need the balance sheet (RC) and the Panel of Reporters (POR). Run this update once. If you have already run the <a href="../articles/using-call-reports-r.html">R example</a> using the same directories, the subset is ready to query.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>quarters <span class="op">=</span> [</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2025-09-30"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"2026-03-31"</span>, <span class="st">"2026-06-30"</span>, <span class="st">"2026-09-30"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>fp.update_ffiec(periods<span class="op">=</span>quarters, schedules<span class="op">=</span>[<span class="st">"RC"</span>, <span class="st">"POR"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>quarters <span class="op">=</span> [</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2025-09-30"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"2026-03-31"</span>, <span class="st">"2026-06-30"</span>, <span class="st">"2026-09-30"</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>fp.update_ffiec(periods<span class="op">=</span>quarters, schedules<span class="op">=</span>[<span class="st">"RC"</span>, <span class="st">"POR"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="roster" class="level2">
 <h2 class="anchored" data-anchor-id="roster">Open the roster and the facts</h2>
 <p>I check that the bank and date identify a single roster record. In a fact table I need the item as well. A pivot can silently aggregate multiple rows if I skip that check.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>selected <span class="op">=</span> [<span class="st">"RC"</span>, <span class="st">"POR"</span>]</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>bank_key <span class="op">=</span> [<span class="st">"IDRSSD"</span>, <span class="st">"date"</span>]</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>fact_key <span class="op">=</span> [<span class="op">*</span>bank_key, <span class="st">"item"</span>]</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> table, keys <span class="kw">in</span> [(<span class="st">"por"</span>, bank_key), (<span class="st">"ffiec_float"</span>, fact_key)]:</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    check <span class="op">=</span> fp.ffiec_check_pq_keys(table, keys, schedules<span class="op">=</span>selected)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> check[<span class="st">"ok"</span>], check</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">9</span>, <span class="dv">30</span>)</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>end <span class="op">=</span> date(<span class="dv">2026</span>, <span class="dv">9</span>, <span class="dv">30</span>)</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> pl.col(<span class="st">"date"</span>).is_between(start, end)</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>por <span class="op">=</span> (</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    fp.ffiec_scan_pqs(<span class="st">"por"</span>, schedules<span class="op">=</span>selected)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(window)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    .select(</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>bank_key,</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        bank<span class="op">=</span><span class="st">"financial_institution_name"</span>,</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        updated<span class="op">=</span><span class="st">"last_date_time_submission_updated_on"</span>,</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>facts <span class="op">=</span> fp.ffiec_scan_pqs(<span class="st">"ffiec_float"</span>, schedules<span class="op">=</span>selected).<span class="bu">filter</span>(window)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>selected <span class="op">=</span> [<span class="st">"RC"</span>, <span class="st">"POR"</span>]</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>bank_key <span class="op">=</span> [<span class="st">"IDRSSD"</span>, <span class="st">"date"</span>]</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>fact_key <span class="op">=</span> [<span class="op">*</span>bank_key, <span class="st">"item"</span>]</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> table, keys <span class="kw">in</span> [(<span class="st">"por"</span>, bank_key), (<span class="st">"ffiec_float"</span>, fact_key)]:</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    check <span class="op">=</span> fp.ffiec_check_pq_keys(table, keys, schedules<span class="op">=</span>selected)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> check[<span class="st">"ok"</span>], check</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">9</span>, <span class="dv">30</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>end <span class="op">=</span> date(<span class="dv">2026</span>, <span class="dv">9</span>, <span class="dv">30</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> pl.col(<span class="st">"date"</span>).is_between(start, end)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>por <span class="op">=</span> (</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    fp.ffiec_scan_pqs(<span class="st">"por"</span>, schedules<span class="op">=</span>selected)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(window)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    .select(</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>bank_key,</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        bank<span class="op">=</span><span class="st">"financial_institution_name"</span>,</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        updated<span class="op">=</span><span class="st">"last_date_time_submission_updated_on"</span>,</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>facts <span class="op">=</span> fp.ffiec_scan_pqs(<span class="st">"ffiec_float"</span>, schedules<span class="op">=</span>selected).<span class="bu">filter</span>(window)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Both scans return Polars <code>LazyFrame</code> objects. I can describe the columns I need and the joins I want before reading the results into memory.</p>
 </section>
@@ -463,38 +464,38 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="balance">Do bank balance sheets balance?</h2>
 <p>Assets (<code>2170</code>) should equal liabilities (<code>2948</code>), equity attributable to the bank (<code>3210</code>) and noncontrolling interests (<code>3000</code>) added together in this sample. I supply the eight item names to <code>ffiec_pivot</code> so that Polars knows the columns in advance. For each amount I use the <code>RCFD</code> value when available, otherwise <code>RCON</code>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>codes <span class="op">=</span> [<span class="st">"2170"</span>, <span class="st">"2948"</span>, <span class="st">"3210"</span>, <span class="st">"3000"</span>]</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [prefix <span class="op">+</span> code <span class="cf">for</span> prefix <span class="kw">in</span> (<span class="st">"RCFD"</span>, <span class="st">"RCON"</span>) <span class="cf">for</span> code <span class="kw">in</span> codes]</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>wide <span class="op">=</span> fp.ffiec_pivot(facts, items).select(</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>bank_key,</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    assets<span class="op">=</span>pl.coalesce(<span class="st">"RCFD2170"</span>, <span class="st">"RCON2170"</span>),</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    liabilities<span class="op">=</span>pl.coalesce(<span class="st">"RCFD2948"</span>, <span class="st">"RCON2948"</span>),</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    equity<span class="op">=</span>pl.coalesce(<span class="st">"RCFD3210"</span>, <span class="st">"RCON3210"</span>),</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    nci<span class="op">=</span>pl.coalesce(<span class="st">"RCFD3000"</span>, <span class="st">"RCON3000"</span>),</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> (</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    por.join(wide, on<span class="op">=</span>bank_key, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        gap<span class="op">=</span>pl.col(<span class="st">"assets"</span>) <span class="op">-</span> pl.col(<span class="st">"liabilities"</span>)</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">-</span> pl.col(<span class="st">"equity"</span>) <span class="op">-</span> pl.col(<span class="st">"nci"</span>)</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>, <span class="st">"IDRSSD"</span>)</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>codes <span class="op">=</span> [<span class="st">"2170"</span>, <span class="st">"2948"</span>, <span class="st">"3210"</span>, <span class="st">"3000"</span>]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [prefix <span class="op">+</span> code <span class="cf">for</span> prefix <span class="kw">in</span> (<span class="st">"RCFD"</span>, <span class="st">"RCON"</span>) <span class="cf">for</span> code <span class="kw">in</span> codes]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>wide <span class="op">=</span> fp.ffiec_pivot(facts, items).select(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>bank_key,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    assets<span class="op">=</span>pl.coalesce(<span class="st">"RCFD2170"</span>, <span class="st">"RCON2170"</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    liabilities<span class="op">=</span>pl.coalesce(<span class="st">"RCFD2948"</span>, <span class="st">"RCON2948"</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    equity<span class="op">=</span>pl.coalesce(<span class="st">"RCFD3210"</span>, <span class="st">"RCON3210"</span>),</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    nci<span class="op">=</span>pl.coalesce(<span class="st">"RCFD3000"</span>, <span class="st">"RCON3000"</span>),</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> (</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    por.join(wide, on<span class="op">=</span>bank_key, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        gap<span class="op">=</span>pl.col(<span class="st">"assets"</span>) <span class="op">-</span> pl.col(<span class="st">"liabilities"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">-</span> pl.col(<span class="st">"equity"</span>) <span class="op">-</span> pl.col(<span class="st">"nci"</span>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>, <span class="st">"IDRSSD"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The join keeps every filer. A missing component leaves the gap unknown. The amounts are in thousands of dollars. I count exact matches and also check how many gaps exceed one reporting unit ($1,000).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>checks <span class="op">=</span> (</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    panel.group_by(<span class="st">"date"</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        banks<span class="op">=</span>pl.<span class="bu">len</span>(),</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        missing<span class="op">=</span>pl.col(<span class="st">"gap"</span>).null_count(),</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        exact<span class="op">=</span>(pl.col(<span class="st">"gap"</span>) <span class="op">==</span> <span class="dv">0</span>).<span class="bu">sum</span>(),</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        over_one<span class="op">=</span>(pl.col(<span class="st">"gap"</span>).<span class="bu">abs</span>() <span class="op">&gt;</span> <span class="dv">1</span>).<span class="bu">sum</span>(),</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>)</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(checks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>checks <span class="op">=</span> (</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    panel.group_by(<span class="st">"date"</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        banks<span class="op">=</span>pl.<span class="bu">len</span>(),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        missing<span class="op">=</span>pl.col(<span class="st">"gap"</span>).null_count(),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        exact<span class="op">=</span>(pl.col(<span class="st">"gap"</span>) <span class="op">==</span> <span class="dv">0</span>).<span class="bu">sum</span>(),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        over_one<span class="op">=</span>(pl.col(<span class="st">"gap"</span>).<span class="bu">abs</span>() <span class="op">&gt;</span> <span class="dv">1</span>).<span class="bu">sum</span>(),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(checks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="cell-output-display">
@@ -554,17 +555,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="updates">When did the submissions change?</h2>
 <p>I use the timestamp of the <strong>last update</strong> recorded in the roster. This could be a resubmission. It does not establish when the bank first filed. As the timestamps are stored in UTC, I convert them to New York time before grouping them by month.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> (</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    panel.<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>) <span class="op">==</span> end)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .group_by(</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        month<span class="op">=</span>pl.col(<span class="st">"updated"</span>)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        .dt.convert_time_zone(<span class="st">"America/New_York"</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        .dt.strftime(<span class="st">"%Y-%m"</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">len</span>(name<span class="op">=</span><span class="st">"n"</span>)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"month"</span>)</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(months)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> (</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    panel.<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>) <span class="op">==</span> end)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    .group_by(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        month<span class="op">=</span>pl.col(<span class="st">"updated"</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        .dt.convert_time_zone(<span class="st">"America/New_York"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        .dt.strftime(<span class="st">"%Y-%m"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">len</span>(name<span class="op">=</span><span class="st">"n"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"month"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(months)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="cell-output-display">
@@ -598,13 +599,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="assets">Which banks have the most assets?</h2>
 <p>I identify the five largest banks on the last reporting date. The names come from that quarter’s roster. Keeping the same identifiers gives us a consistent group to follow through time.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>leaders <span class="op">=</span> (</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    panel.<span class="bu">filter</span>((pl.col(<span class="st">"date"</span>) <span class="op">==</span> end) <span class="op">&amp;</span> pl.col(<span class="st">"assets"</span>).is_not_null())</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    .sort([<span class="st">"assets"</span>, <span class="st">"IDRSSD"</span>], descending<span class="op">=</span>[<span class="va">True</span>, <span class="va">False</span>])</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    .head(<span class="dv">5</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"IDRSSD"</span>, <span class="st">"bank"</span>, <span class="st">"assets"</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(leaders)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>leaders <span class="op">=</span> (</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    panel.<span class="bu">filter</span>((pl.col(<span class="st">"date"</span>) <span class="op">==</span> end) <span class="op">&amp;</span> pl.col(<span class="st">"assets"</span>).is_not_null())</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .sort([<span class="st">"assets"</span>, <span class="st">"IDRSSD"</span>], descending<span class="op">=</span>[<span class="va">True</span>, <span class="va">False</span>])</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    .head(<span class="dv">5</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"IDRSSD"</span>, <span class="st">"bank"</span>, <span class="st">"assets"</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(leaders)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="cell-output-display">
@@ -653,36 +654,43 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>To compare growth, I divide each observation by that bank’s September 2025 assets and multiply by 100. A value of 105 means assets are five per cent above the starting value.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>trend <span class="op">=</span> (</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    panel.join(leaders, on<span class="op">=</span><span class="st">"IDRSSD"</span>, how<span class="op">=</span><span class="st">"semi"</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"IDRSSD"</span>, <span class="st">"date"</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        index<span class="op">=</span><span class="dv">100</span> <span class="op">*</span> pl.col(<span class="st">"assets"</span>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> pl.col(<span class="st">"assets"</span>).<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>) <span class="op">==</span> start)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        .first().over(<span class="st">"IDRSSD"</span>)</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>trend <span class="op">=</span> (</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    panel.join(leaders, on<span class="op">=</span><span class="st">"IDRSSD"</span>, how<span class="op">=</span><span class="st">"semi"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"IDRSSD"</span>, <span class="st">"date"</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        index<span class="op">=</span><span class="dv">100</span> <span class="op">*</span> pl.col(<span class="st">"assets"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> pl.col(<span class="st">"assets"</span>).<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>) <span class="op">==</span> start)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        .first().over(<span class="st">"IDRSSD"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>I use <code>IDRSSD</code> to give each bank its own colour and the name from the final roster to label it in the legend.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> [<span class="st">"#006e65"</span>, <span class="st">"#b54c25"</span>, <span class="st">"#4853aa"</span>, <span class="st">"#ab3676"</span>, <span class="st">"#6a7414"</span>]</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">4.7</span>))</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">100</span>, color<span class="op">=</span><span class="st">"0.7"</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> colour, bank <span class="kw">in</span> <span class="bu">zip</span>(colours, trend.partition_by(<span class="st">"IDRSSD"</span>), strict<span class="op">=</span><span class="va">True</span>):</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> bank[<span class="st">"bank"</span>][<span class="op">-</span><span class="dv">1</span>].split(<span class="st">","</span>)[<span class="dv">0</span>]</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    ax.plot(</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        bank[<span class="st">"date"</span>], bank[<span class="st">"index"</span>], marker<span class="op">=</span><span class="st">"o"</span>,</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>colour, label<span class="op">=</span>name,</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>ticks <span class="op">=</span> trend[<span class="st">"date"</span>].unique().sort()</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(ticks, ticks.dt.strftime(<span class="st">"%b %Y"</span>))</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Assets (Sep 2025 = 100)"</span>)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>ax.spines[[<span class="st">"top"</span>, <span class="st">"right"</span>]].set_visible(<span class="va">False</span>)</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.1</span>),</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>          ncols<span class="op">=</span><span class="dv">3</span>, frameon<span class="op">=</span><span class="va">False</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine_polars <span class="im">import</span> aes, element_text, guide_legend</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> {</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    row[<span class="st">"IDRSSD"</span>]: row[<span class="st">"bank"</span>].split(<span class="st">","</span>)[<span class="dv">0</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> leaders.iter_rows(named<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> [<span class="st">"#006e65"</span>, <span class="st">"#b54c25"</span>, <span class="st">"#4853aa"</span>, <span class="st">"#ab3676"</span>, <span class="st">"#6a7414"</span>]</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>ticks <span class="op">=</span> trend[<span class="st">"date"</span>].unique().sort().to_list()</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    trend.ggplot(aes(x<span class="op">=</span><span class="st">"date"</span>, y<span class="op">=</span><span class="st">"index"</span>, color<span class="op">=</span><span class="st">"factor(IDRSSD)"</span>))</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    .geom_hline(yintercept<span class="op">=</span><span class="dv">100</span>, color<span class="op">=</span><span class="st">"silver"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    .geom_line(size<span class="op">=</span><span class="fl">0.9</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    .geom_point(size<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    .scale_x_date(breaks<span class="op">=</span>ticks, date_labels<span class="op">=</span><span class="st">"%b %Y"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    .scale_color_manual(values<span class="op">=</span>colours, labels<span class="op">=</span>labels)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    .add_guides(color<span class="op">=</span>guide_legend(nrow<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    .labs(x<span class="op">=</span><span class="st">""</span>, y<span class="op">=</span><span class="st">"Assets (Sep 2025 = 100)"</span>, color<span class="op">=</span><span class="st">""</span>)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    .theme_minimal()</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    .add_theme(</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>        figure_size<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">4.7</span>), legend_position<span class="op">=</span><span class="st">"bottom"</span>,</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        legend_text<span class="op">=</span>element_text(size<span class="op">=</span><span class="dv">8</span>),</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    .show()</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-assets-python" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Indexed assets for each of the five largest banks at five quarter ends." width="768">
 <figure class="quarto-float quarto-float-fig figure">
