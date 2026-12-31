@@ -564,7 +564,7 @@
     "href": "index.html",
     "title": "Bank Call Reports in Parquet",
     "section": "",
-    "text": "Bank data · R and Python\n\n\nFollow US banks from one quarter to the next. Use ffiec.pq in R or ffiec_pq in Python to download Call Reports, build a local Parquet repository and keep it up to date.\nGet started →\n\n\n\nPanel of Reporters\n30 September 2026\n\n\n\nForm\nReporting institutions\n\n\n\n\nFFIEC 031\n81\n\n\nFFIEC 041\n930\n\n\nFFIEC 051\n3,257\n\n\nTotal\n4,268"
+    "text": "Bank data · R and Python\n\n\nFollow US banks from one quarter to the next. Download Call Reports and keep a local Parquet repository up to date with ffiec.pq for R or ffiec-pq for Python on PyPI.\nGet started →\n\n\n\nPanel of Reporters\n30 September 2026\n\n\n\nForm\nReporting institutions\n\n\n\n\nFFIEC 031\n81\n\n\nFFIEC 041\n930\n\n\nFFIEC 051\n3,257\n\n\nTotal\n4,268"
   },
   {
     "objectID": "index.html#start-with-one-quarter",
@@ -585,7 +585,7 @@
     "href": "cli.html",
     "title": "Command line",
     "section": "",
-    "text": "Install the Python package with the download extra for online work. Run ffiec-pq inside its environment. From the repository’s python/ directory you can prefix each command with uv run --locked --extra download."
+    "text": "The ffiec-pq package on PyPI includes the command-line tools. To download and process Call Reports, run the following in a Python 3.12 or later environment.\nFor offline use, omit [download]. If you installed with uv, run the commands in your project with uv run, for example uv run ffiec-pq doctor."
   },
   {
     "objectID": "cli.html#check-the-setup",
@@ -970,7 +970,7 @@
     "href": "getting-started.html#install",
     "title": "Get started",
     "section": "Install a package",
-    "text": "Install a package\n\nRPython\n\n\nInstall ffiec.pq from GitHub. The example uses DuckDB for queries. For downloads, reticulate runs ffiec-data-collector behind the scenes. In a fresh R session you can ask it to manage the Python environment.\ninstall.packages(c(\"pak\", \"duckdb\", \"tidyr\", \"reticulate\"))\npak::pak(\"iangow/ffiec.pq\")\nreticulate::py_require(\"ffiec-data-collector&gt;=2.0.0rc2,&lt;3\")\nlibrary(ffiec.pq)\nIf you already use a Python environment with the collector, select it with reticulate::use_virtualenv() instead. Local conversion, including an offline update, works in R without Python.\n\n\nUse Python 3.12 or later. Install Git LFS before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run\ngit lfs install\ngit clone https://github.com/iangow/ffiec.pq.git\ncd ffiec.pq/python\npython -m pip install '.[download]'\nThe download extra installs ffiec-data-collector. Omit the extra for offline use. If you use uv, run uv sync --locked --extra download in the same directory and start Python with uv run --locked --extra download python.\nimport ffiec_pq as fp"
+    "text": "Install a package\n\nRPython\n\n\nInstall ffiec.pq from GitHub. The example uses DuckDB for queries. For downloads, reticulate runs ffiec-data-collector behind the scenes. In a fresh R session you can ask it to manage the Python environment.\ninstall.packages(c(\"pak\", \"duckdb\", \"tidyr\", \"reticulate\"))\npak::pak(\"iangow/ffiec.pq\")\nreticulate::py_require(\"ffiec-data-collector&gt;=2.0.0rc2,&lt;3\")\nlibrary(ffiec.pq)\nIf you already use a Python environment with the collector, select it with reticulate::use_virtualenv() instead. Local conversion, including an offline update, works in R without Python.\n\n\nWith Python 3.12 or later, install ffiec-pq from PyPI in your Python environment.\npython -m pip install 'ffiec-pq[download]'\nIf you use uv, run uv add 'ffiec-pq[download]' in your project. The download extra installs ffiec-data-collector. To work with local ZIPs or Parquet files only, use python -m pip install ffiec-pq.\nThe package includes the Parquet dictionaries and the ffiec-pq command. In Python, use an underscore in the import.\nimport ffiec_pq as fp"
   },
   {
     "objectID": "getting-started.html#setup",
@@ -1124,7 +1124,7 @@
     "href": "python/index.html",
     "title": "Python reference",
     "section": "",
-    "text": "Import the package with import ffiec_pq as fp."
+    "text": "Install ffiec-pq from PyPI. See Get started for the download option. Import the package with import ffiec_pq as fp."
   },
   {
     "objectID": "python/index.html#configuration",

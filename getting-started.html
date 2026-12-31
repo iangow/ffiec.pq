@@ -423,12 +423,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>If you already use a Python environment with the collector, select it with <code>reticulate::use_virtualenv()</code> instead. Local conversion, including an <a href="./articles/getting-raw-data.html#offline">offline update</a>, works in R without Python.</p>
 </div>
 <div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
-<p>Use Python 3.12 or later. Install <a href="https://git-lfs.com/">Git LFS</a> before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> lfs install</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/iangow/ffiec.pq.git</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ffiec.pq/python</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="st">'.[download]'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The <code>download</code> extra installs <code>ffiec-data-collector</code>. Omit the extra for offline use. If you use uv, run <code>uv sync --locked --extra download</code> in the same directory and start Python with <code>uv run --locked --extra download python</code>.</p>
+<p>With Python 3.12 or later, install <a href="https://pypi.org/project/ffiec-pq/"><code>ffiec-pq</code> from PyPI</a> in your Python environment.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="st">'ffiec-pq[download]'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If you use uv, run <code>uv add 'ffiec-pq[download]'</code> in your project. The <code>download</code> extra installs <code>ffiec-data-collector</code>. To work with local ZIPs or Parquet files only, use <code>python -m pip install ffiec-pq</code>.</p>
+<p>The package includes the Parquet dictionaries and the <a href="./cli.html"><code>ffiec-pq</code> command</a>. In Python, use an underscore in the import.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
