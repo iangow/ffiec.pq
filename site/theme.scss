@@ -1,0 +1,88 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: system-ui, -apple-system, sans-serif;
+$headings-font-weight: 620;
+$code-block-border-left: false;
+$border-radius: .3rem;
+
+/*-- scss:rules --*/
+.navbar {
+  padding-block: .65rem;
+  .navbar-title {font-weight: 650; letter-spacing: .035em;}
+  .navbar-logo {width: 1.85rem; max-height: 1.85rem; margin-right: .3rem;}
+  .nav-link {font-size: .95rem;}
+  .navbar-nav {gap: .45rem;}
+}
+.nav-footer {border-top: 1px solid $border-color;}
+main {line-height: 1.62;}
+main h1, main h1.title {
+  color: #122e3d;
+  font: normal clamp(2rem, 4vw, 2.85rem)/1.13 Georgia, serif;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+#title-block-header {margin-top: 1.4rem; margin-bottom: 1.8rem;}
+#title-block-header .subtitle {font-size: 1.14rem; color: #506873; margin-top: .6rem;}
+main h2 {font-size: 1.45rem; margin-top: 2.1rem; border: 0; padding: 0;}
+main h3 {font-size: 1.15rem;}
+main a {text-underline-offset: .16em;}
+main table.table {
+  font-size: .91rem;
+  font-variant-numeric: tabular-nums;
+  thead th {background: #ebf4f2; border-color: #afc9c5; color: #194c4a;}
+  td, th {padding: .46rem .62rem;}
+}
+main .nav-tabs .nav-link {color: $primary; font-weight: 550; border-top: 3px solid transparent;}
+main .nav-tabs .nav-link.active {color: $primary; border-top-color: $primary;}
+.tab-content > .tab-pane > :last-child {margin-bottom: 0;}
+.tab-content .sourceCode {font-size: .86rem;}
+.source-note {font-size: .88rem; color: #465f6d; border-top: 1px solid $border-color; padding-top: 1.2rem; margin-top: 2rem;}
+.home #title-block-header {display: none;}
+.home main {max-width: 1120px; margin-inline: auto; padding-inline: 1.8rem; width: 100%;}
+.home-intro, .home-guides {
+  display: grid;
+  grid-template-columns: 1.38fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5.5rem);
+  padding-block: 2.65rem;
+}
+.home-intro {border-bottom: 1px solid #cbdedb;}
+.eyebrow {font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .105em; color: $primary;}
+.intro-text h1 {font-size: clamp(2.85rem, 5.4vw, 4rem); text-wrap: balance; line-height: 1.04; margin: .9rem 0 1.4rem;}
+.intro-text section > p {font-size: 1.1rem; color: #435d6b;}
+.intro-text section > p:last-child, .example-table > :last-child {margin-bottom: 0;}
+.intro-text .btn {padding: .65rem 1.15rem; font-weight: 600; margin-top: .5rem; border-radius: .28rem; color: white;}
+.example-table {
+  background: #f2f7f6;
+  padding: 1.55rem 1.65rem;
+  border-top: 4px solid #117d6e;
+  p {margin-bottom: .35rem;}
+  .file-label {font: 1.55rem Georgia, serif;}
+  .table {margin-top: 1rem; margin-bottom: 0; --bs-table-bg: transparent; --bs-table-striped-bg: transparent;}
+  table.table td, table.table th {padding: .55rem .2rem; background: transparent; vertical-align: middle;}
+  table.table code {background: transparent; padding: 0; font-weight: 600;}
+  table.table th {font-size: .78rem; color: #48606b;}
+}
+.home-guides {align-items: start; padding-block: 2.35rem;}
+.home-guides > * {min-width: 0;}
+.home-guides h2 {margin: 0 0 1.25rem;}
+.guide-list p {font-size: .93rem; line-height: 1.5; color: #465f6d;}
+.guide-list p:has(a) {font-size: 1rem; font-weight: 600; margin-bottom: .18rem;}
+@media (max-width: 900px) {
+  .home-intro, .home-guides {grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-block: 2rem;}
+  .home main {max-width: 665px; padding-inline: .45rem;}
+}
+@media (max-width: 600px) {
+  main table.table :is(td, th, code) {white-space: normal; overflow-wrap: anywhere;}
+  .doc-section-parameters table.table {table-layout: fixed;}
+  .doc-section-parameters table.table col:nth-child(1) {width: 23% !important;}
+  .doc-section-parameters table.table col:nth-child(2) {width: 18% !important;}
+  .doc-section-parameters table.table col:nth-child(3) {width: 42% !important;}
+  .doc-section-parameters table.table col:nth-child(4) {width: 17% !important;}
+  main table.table td, main table.table th {padding: .38rem .25rem; font-size: .8rem;}
+  .tab-content {padding: .55rem !important;}
+  .example-table {padding: 1rem;}
+  .home-sample .sourceCode {font-size: .8rem;}
+  .home main {padding-inline: .05rem;}
+  .home-intro {padding-top: 1rem;}
+  .navbar .navbar-nav {gap: .1rem;}
+}

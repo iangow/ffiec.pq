@@ -1,259 +1,230 @@
 ---
-title: "Using Call Report data with Python"
+title: Using Call Report data with Python
+subtitle: Build a five-quarter panel with Polars and trace the assets of the largest banks.
+author: Ian D. Gow
 engine: knitr
-author:
-  - name: Ian D. Gow
-    orcid: 0000-0002-6243-8409
-    email: iandgow@gmail.com
-date: 2026-02-18
-number-sections: true
-date-format: "D MMMM YYYY"
-format:
-  html:
-    toc: true
-    toc-location: right
-    toc-depth: 3
-    colorlinks: true
-    csl: jfe.csl
-bibliography: papers.bib
-execute:
-  eval: false
-keywords:
-  - Python
-  - Polars
 ---
 
-```{r}
-#| include: false
-#| eval: true
-eval_articles <- identical(tolower(Sys.getenv("FFIEC_PQ_EVAL_ARTICLES")), "true")
-knitr::opts_chunk$set(
-  cache.path = "curate_call_reports_cache/",
-  eval = eval_articles
-)
+[R and DuckDB version](using-call-reports-r.qmd)
 
-article_process_results <- function() {
-  data_dir <- Sys.getenv("DATA_DIR", unset = "")
-  if (!nzchar(data_dir) || !requireNamespace("arrow", quietly = TRUE)) {
-    return(NULL)
-  }
-  path <- file.path(data_dir, "ffiec", "ffiec_process_data.parquet")
-  if (!file.exists(path)) {
-    return(NULL)
-  }
-  arrow::read_parquet(path)
-}
-article_n <- function(x, fallback = "the generated") {
-  if (is.null(x)) fallback else format(nrow(x), big.mark = ",")
-}
-results <- article_process_results()
+I start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow [Get started](../getting-started.qmd#install) to install `ffiec-pq` with the `download` extra and set the two parent directories. For the chart also install `matplotlib`.
+
+## Prepare five quarters
+
+I need the balance sheet (RC) and the Panel of Reporters (POR). Run this update once. If you have already run the [R example](using-call-reports-r.qmd) using the same directories, the subset is ready to query.
+
+```python
+import ffiec_pq as fp
+
+quarters = [
+    "2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"
+]
+fp.update_ffiec(periods=quarters, schedules=["RC", "POR"])
 ```
 
-This article shows how to use the Parquet files created by `ffiec.pq` from Python with Polars.
+## Open the roster and the facts {#roster}
 
-## Using the data with Python
-
-### Example 3: Plotting trends in total assets for the biggest banks
-
-The R and Python packages produce the same quarterly tables, so the following examples work with data created by either package.
-For this, I am going to use the Polars package rather than pandas.
-
-While pandas is the dominant data frame library in Python, it would struggle to work with Parquet data on the scale of what `ffiec.pq` has produced, even though it's a fairly modest amount of data.
-Loading 50-100 GB of data into RAM is not fun for most people's computer set-ups.
-Even if you have RAM in the hundreds of GBs, not loading it will save you time.
-
-As we shall see, Polars does fine with the data and, if anything, is noticeably faster than DuckDB (using `dplyr`) for the queries I use in this note.
+I check that the bank and date identify a single roster record. In a fact table I need the item as well. A pivot can silently aggregate multiple rows if I skip that check.
 
 ```{python}
-from pathlib import Path
+from datetime import date
+
+import ffiec_pq as fp
 import polars as pl
-import os
-```
 
-If you have installed the [Python package](https://github.com/iangow/ffiec.pq/tree/main/python), you can use `from ffiec_pq import ffiec_scan_pqs`.
-To run this example with just Polars, you can use the following simplified version of the function.
+selected = ["RC", "POR"]
+bank_key = ["IDRSSD", "date"]
+fact_key = [*bank_key, "item"]
+for table, keys in [("por", bank_key), ("ffiec_float", fact_key)]:
+    check = fp.ffiec_check_pq_keys(table, keys, schedules=selected)
+    assert check["ok"], check
 
-```{python}
-def ffiec_scan_pqs(schedule=None, *, 
-                   schema="ffiec", data_dir=None):
-    if data_dir is None:
-        data_dir = Path(os.environ["DATA_DIR"]).expanduser()
-
-    path = data_dir / schema if schema else data_dir
-
-    if schedule is None:
-        raise ValueError("You must supply `schedule`.")
-    files = list(path.glob(f"{schedule}_*.parquet"))
-    if not files:
-        raise FileNotFoundError(
-          f"No Parquet files found for schedule '{schedule}' in {path}"
-        )
-    
-    return pl.concat([pl.scan_parquet(f) for f in files])
-```
-
-Now I can "load" the data much as I did with R.
-
-```{python}
-ffiec_float = ffiec_scan_pqs("ffiec_float")
-por = ffiec_scan_pqs(schedule="por")
-```
-
-While I am going to focus on total assets in this analysis, I show the parallels between the R code and the Polars code by collecting data on the same items.
-I don't need `ffiec_pivot()` with Polars because the built-in `.pivot()` method does everything I need.
-Polars is even faster than R/DuckDB.
-
-```{python}
-import time
-
-bs_items = ["RCFD2170", "RCON2170",
-            "RCFD2948", "RCON2948",
-            "RCFD3210", "RCON3210",
-            "RCFD3000", "RCON3000"]
-start = time.perf_counter()
-bs_data = (
-    ffiec_float
-    .filter(pl.col("item").is_in(bs_items))
-    .pivot(
-        on = "item",
-        on_columns = bs_items,
-        index = ["IDRSSD", "date"],
-        values = "value")
-    .with_columns(
-        total_assets = pl.coalesce(pl.col("RCFD2170"), pl.col("RCON2170")),
-        total_liabs = pl.coalesce(pl.col("RCFD2948"), pl.col("RCON2948")),
-        equity = pl.coalesce(pl.col("RCFD3210"), pl.col("RCON3210")),
-        nci = pl.coalesce(pl.col("RCFD3000"), pl.col("RCON3000")),
+start = date(2025, 9, 30)
+end = date(2026, 9, 30)
+window = pl.col("date").is_between(start, end)
+por = (
+    fp.ffiec_scan_pqs("por", schedules=selected)
+    .filter(window)
+    .select(
+        *bank_key,
+        bank="financial_institution_name",
+        updated="last_date_time_submission_updated_on",
     )
+)
+facts = fp.ffiec_scan_pqs("ffiec_float", schedules=selected).filter(window)
+```
+
+Both scans return Polars `LazyFrame` objects. I can describe the columns I need and the joins I want before reading the results into memory.
+
+## Do bank balance sheets balance? {#balance}
+
+Assets (`2170`) should equal liabilities (`2948`), equity attributable to the bank (`3210`) and noncontrolling interests (`3000`) added together in this sample. I supply the eight item names to `ffiec_pivot` so that Polars knows the columns in advance. For each amount I use the `RCFD` value when available, otherwise `RCON`.
+
+```{python}
+codes = ["2170", "2948", "3210", "3000"]
+items = [prefix + code for prefix in ("RCFD", "RCON") for code in codes]
+wide = fp.ffiec_pivot(facts, items).select(
+    *bank_key,
+    assets=pl.coalesce("RCFD2170", "RCON2170"),
+    liabilities=pl.coalesce("RCFD2948", "RCON2948"),
+    equity=pl.coalesce("RCFD3210", "RCON3210"),
+    nci=pl.coalesce("RCFD3000", "RCON3000"),
+)
+panel = (
+    por.join(wide, on=bank_key, how="left", validate="1:1")
     .with_columns(
-        eq_liab = pl.col("total_liabs") + pl.col("equity") + pl.col("nci")
+        gap=pl.col("assets") - pl.col("liabilities")
+        - pl.col("equity") - pl.col("nci")
     )
+    .sort("date", "IDRSSD")
     .collect()
 )
-end = time.perf_counter()
-elapsed = end - start
-print(f'Time taken: {elapsed:.6f} seconds')
 ```
 
-We can peek at the data.
-So Polars has processed GBs of data and created a table with over 600,000 rows in well under a second.
-Don't try this at home ... if you're using pandas.
+The join keeps every filer. A missing component leaves the gap unknown. The amounts are in thousands of dollars. I count exact matches and also check how many gaps exceed one reporting unit ($1,000).
 
-Note that `ffiec_float` is a `pl.LazyFrame`, but `.collect()` creates a non-lazy `pl.DataFrame`.
+```{python}
+#| results: hide
+checks = (
+    panel.group_by("date")
+    .agg(
+        banks=pl.len(),
+        missing=pl.col("gap").null_count(),
+        exact=(pl.col("gap") == 0).sum(),
+        over_one=(pl.col("gap").abs() > 1).sum(),
+    )
+    .sort("date")
+)
+print(checks)
+```
 
 ```{python}
 #| include: false
-pl.Config.set_tbl_cols(7)
+printable = checks.with_columns(pl.col("date").cast(pl.String))
+balance_rows = printable.to_dict(as_series=False)
 ```
 
-```{python}
-import polars.selectors as cs
-
-bs_data.select(cs.exclude("^(RCON|RCFD).*$"))
-```
-
-I identify the top 5 banks by assets on `2025-09-30`.
-Because I will want to merge this with information on `por`, which is a lazy data frame (`pl.LazyFrame`), I make it `top_5` "lazy" by appending `.lazy()` at the end.
-
-```{python}
-top_5 = (
-    bs_data
-    .filter(pl.col("date") == pl.date(2025, 9, 30))
-    .sort("total_assets", descending=True)
-    .with_row_index("ta_rank", offset=1)
-    .filter(pl.col("ta_rank") <= 5)
-    .lazy()
-)
-```
-
-I then grab the names of the banks from `por`.
-
-```{python}
-top_5_names = (
-    top_5
-    .join(
-        por.select(["IDRSSD", "date", "financial_institution_name"]),
-        on=["IDRSSD", "date"],
-        how="inner",
-    )
-    .sort("ta_rank")
-    .select(["IDRSSD", "financial_institution_name", "ta_rank"])
-    .rename({"financial_institution_name": "bank"})
-    .collect()
-)
-```
-
-```{python}
-top_5_names
-```
-I can combine the names with `bs_data` using `.join()`.
-
-```{python}
-bs_panel_data = bs_data.join(top_5_names, on="IDRSSD", how="inner")
-```
-
-Users of pandas who are unfamiliar might be impressed by the performance of Polars, but wonder how they can fit it into their workflows.
-Of course, it is easy enough to call `.to_pandas()` and create a pandas `pd.DataFrame`:
-
-```{python}
-pdf = (
-    bs_panel_data
-    .filter(pl.col("date") >= pl.date(2020, 1, 1))
-    .to_pandas()
-)
-```
-
-This means a pandas user can use all the familiar tools used for plotting or statistical analysis.
-Because the names are a little long for plotting purposes, I use a little dictionary to replace them.
-
-```{python}
-bank_names = {
-    476810:	"Citibank",
-    504713:	"US Bank",
-    852218:	"JPMorgan Chase",
-    451965:	"Wells Fargo",
-    480228:	"Bank of America",
-}
-
-pdf["bank"] = pdf["IDRSSD"].map(bank_names)
-```
-
-And then I use Seaborn and Matplotlib to make a small (but uninspiring) plot.
-
-```{python}
-#| label: fig-top-5-py
-#| fig-cap: "Total assets for top 5 banks"
-#| fig-width: 8
-#| fig-height: 5
+```{r}
 #| echo: false
-import seaborn as sns
+checks <- as.data.frame(reticulate::py$balance_rows)
+knitr::kable(checks, col.names = c("Quarter", "Banks", "Missing", "Exact", "Gap over $1,000"),
+             format.args = list(big.mark = ","))
+```
+
+The comparison gives `r format(sum(checks$exact), big.mark = ",")` exact matches. To investigate a different quarter, use `panel.filter(pl.col("gap").abs() > 1)` and look up the underlying items in the [schedule index](curate-call-reports.qmd#items).
+
+## When did the submissions change? {#updates}
+
+I use the timestamp of the **last update** recorded in the roster. This could be a resubmission. It does not establish when the bank first filed. As the timestamps are stored in UTC, I convert them to New York time before grouping them by month.
+
+```{python}
+#| results: hide
+months = (
+    panel.filter(pl.col("date") == end)
+    .group_by(
+        month=pl.col("updated")
+        .dt.convert_time_zone("America/New_York")
+        .dt.strftime("%Y-%m")
+    )
+    .len(name="n")
+    .sort("month")
+)
+print(months)
+```
+
+```{python}
+#| include: false
+month_rows = months.to_dict(as_series=False)
+```
+
+```{r}
+#| echo: false
+knitr::kable(as.data.frame(reticulate::py$month_rows),
+             col.names = c("Last update month", "September 2026 reports"),
+             format.args = list(big.mark = ","))
+```
+
+Even after the end of a quarter, an [update](getting-raw-data.qmd#updates) can change a bank's figures.
+
+## Which banks have the most assets? {#assets}
+
+I identify the five largest banks on the last reporting date. The names come from that quarter's roster. Keeping the same identifiers gives us a consistent group to follow through time.
+
+```{python}
+#| results: hide
+leaders = (
+    panel.filter((pl.col("date") == end) & pl.col("assets").is_not_null())
+    .sort(["assets", "IDRSSD"], descending=[True, False])
+    .head(5)
+    .select("IDRSSD", "bank", "assets")
+)
+print(leaders)
+```
+
+```{python}
+#| include: false
+leader_rows = leaders.to_dict(as_series=False)
+```
+
+```{r}
+#| echo: false
+knitr::kable(as.data.frame(reticulate::py$leader_rows),
+             col.names = c("IDRSSD", "Bank", "Assets ($ thousands)"),
+             format.args = list(big.mark = ",", scientific = FALSE))
+```
+
+To compare growth, I divide each observation by that bank's September 2025 assets and multiply by 100. A value of 105 means assets are five per cent above the starting value.
+
+```{python}
+trend = (
+    panel.join(leaders, on="IDRSSD", how="semi")
+    .sort("IDRSSD", "date")
+    .with_columns(
+        index=100 * pl.col("assets")
+        / pl.col("assets").filter(pl.col("date") == start)
+        .first().over("IDRSSD")
+    )
+)
+```
+
+```{python}
+#| label: fig-assets-python
+#| fig-alt: "Indexed assets for each of the five largest banks at five quarter ends."
+#| fig-width: 8
+#| fig-height: 4.7
 import matplotlib.pyplot as plt
 
-sns.set_theme(style="whitegrid")
-
-fig, ax = plt.subplots(figsize=(10, 5))
-
-sns.lineplot(
-    data=pdf,
-    x="date",
-    y="total_assets",
-    hue="bank",
-    legend=False,
-    ax=ax
-)
-
-# Label lines at the right edge
-for bank, grp in pdf.groupby("bank"):
-    last = grp.sort_values("date").iloc[-1]
-    ax.text(
-        last["date"],
-        last["total_assets"],
-        f" {bank}",
-        va="center",
-        fontsize=9
+colours = ["#006e65", "#b54c25", "#4853aa", "#ab3676", "#6a7414"]
+fig, ax = plt.subplots(figsize=(8, 4.7))
+ax.axhline(100, color="0.7", linewidth=1)
+for colour, bank in zip(colours, trend.partition_by("IDRSSD"), strict=True):
+    name = bank["bank"][-1].split(",")[0]
+    ax.plot(
+        bank["date"], bank["index"], marker="o",
+        color=colour, label=name,
     )
-
-ax.set_xlim(pdf["date"].min(), pdf["date"].max());
-plt.tight_layout()
-plt.show();
+ticks = trend["date"].unique().sort()
+ax.set_xticks(ticks, ticks.dt.strftime("%b %Y"))
+ax.set_ylabel("Assets (Sep 2025 = 100)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1),
+          ncols=3, frameon=False, fontsize=8)
+fig.tight_layout()
+plt.show()
 ```
+
+```{python}
+#| include: false
+import os
+from pathlib import Path
+
+if os.getenv("FFIEC_SITE_BUILD") == "1":
+    output = Path(os.environ["DATA_DIR"])
+    for name, table in [
+        ("panel", panel), ("months", months),
+        ("leaders", leaders), ("trend", trend),
+    ]:
+        table.write_parquet(output / f"py-{name}.parquet")
+```
+
+These are individual banks. Mergers and changes in reporting scope can affect the series. To reproduce a comparison later, retain the source ZIPs and their [provenance](call-report-curation-details.qmd#versions).

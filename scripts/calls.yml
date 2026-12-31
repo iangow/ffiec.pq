@@ -1,0 +1,142 @@
+ffiec_raw_data_dir:
+  guide: getting-started
+  r: |-
+    library(ffiec.pq)
+    ffiec_raw_data_dir()
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_raw_data_dir()
+ffiec_data_dir:
+  guide: getting-started
+  r: |-
+    library(ffiec.pq)
+    ffiec_data_dir()
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_data_dir()
+available_ffiec:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    head(available_ffiec())
+  python: |-
+    import ffiec_pq as fp
+    fp.available_ffiec().head()
+download_ffiec_file:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    download_ffiec_file("2026-09-30")
+  python: |-
+    import ffiec_pq as fp
+    fp.download_ffiec_file("2026-09-30")
+update_ffiec:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    update_ffiec(periods = "2026-09-30", dry_run = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    fp.update_ffiec(periods=["2026-09-30"], dry_run=True)
+cached_ffiec:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    cached_ffiec(verify = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    fp.cached_ffiec(verify=True)
+local_ffiec_periods:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    local_ffiec_periods()
+  python: |-
+    import ffiec_pq as fp
+    fp.local_ffiec_periods()
+check_ffiec:
+  guide: articles/call-report-curation-details
+  r: |-
+    library(ffiec.pq)
+    check_ffiec("2026-09-30")
+  python: |-
+    import ffiec_pq as fp
+    fp.check_ffiec("2026-09-30")
+ffiec_file_metadata:
+  guide: articles/call-report-curation-details
+  r: |-
+    library(ffiec.pq)
+    files <- ffiec_list_pqs()
+    ffiec_file_metadata(files$full_name[1])
+  python: |-
+    import ffiec_pq as fp
+    files = fp.ffiec_list_pqs()
+    fp.ffiec_file_metadata(files["full_name"][0])
+ffiec_list_zips:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    ffiec_list_zips(type = "tsv")
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_list_zips(type="tsv")
+ffiec_list_pqs:
+  guide: articles/curate-call-reports
+  r: |-
+    library(ffiec.pq)
+    ffiec_list_pqs(all_files = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_list_pqs(all_files=True)
+ffiec_process:
+  guide: articles/curate-call-reports
+  r: |-
+    library(ffiec.pq)
+    zips <- ffiec_list_zips()
+    ffiec_process(zips$zipfile[1], archive = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    files = fp.ffiec_list_zips()
+    fp.ffiec_process(files["zipfile"][0], archive=True)
+ffiec_process_xbrls:
+  guide: articles/getting-raw-data
+  r: |-
+    library(ffiec.pq)
+    zips <- ffiec_list_zips(type = "xbrl")
+    ffiec_process_xbrls(zips$zipfile[1], archive = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    files = fp.ffiec_list_zips(type="xbrl")
+    fp.ffiec_process_xbrls(files["zipfile"][0], archive=True)
+ffiec_scan_pqs:
+  guide: getting-started
+  r: |-
+    library(ffiec.pq)
+    db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+    dplyr::collect(head(ffiec_scan_pqs(db, "por")))
+    DBI::dbDisconnect(db, shutdown = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_scan_pqs("por").head().collect()
+ffiec_pivot:
+  guide: getting-started
+  r: |-
+    library(ffiec.pq)
+    db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+    facts <- ffiec_scan_pqs(db, "ffiec_float")
+    ffiec_pivot(facts, items = c("RCFD2170", "RCON2170")) |> head() |> dplyr::collect()
+    DBI::dbDisconnect(db, shutdown = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    facts = fp.ffiec_scan_pqs("ffiec_float")
+    fp.ffiec_pivot(facts, ["RCFD2170", "RCON2170"]).head().collect()
+ffiec_check_pq_keys:
+  guide: articles/call-report-curation-details
+  r: |-
+    library(ffiec.pq)
+    db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+    ffiec_check_pq_keys(db, "por", c("IDRSSD", "date"))
+    DBI::dbDisconnect(db, shutdown = TRUE)
+  python: |-
+    import ffiec_pq as fp
+    fp.ffiec_check_pq_keys("por", ["IDRSSD", "date"])

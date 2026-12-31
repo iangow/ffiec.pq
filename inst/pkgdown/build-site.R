@@ -1,11 +1,3 @@
-pkgdown_ns <- asNamespace("pkgdown")
-unlockBinding("cran_link", pkgdown_ns)
-assign("cran_link", function(pkg) NULL, envir = pkgdown_ns)
-lockBinding("cran_link", pkgdown_ns)
-
-pkgdown::build_site(
-  pkg = ".",
-  examples = FALSE,
-  install = TRUE,
-  preview = FALSE
-)
+# Keep the original entry point for users building from the repository root.
+status <- system2(file.path(R.home("bin"), "Rscript"), "scripts/build-site.R")
+if (status != 0L) stop("Local documentation build failed.")

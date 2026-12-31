@@ -35,12 +35,12 @@ pak::pak("iangow/ffiec.pq")
 
 Only online operations need Python. Install `reticulate` and select a
 Python environment containing `ffiec-data-collector`. For example, from
-the root of this checkout you can use the documentation environment
-created by `uv sync --locked`.
+the root of this checkout you can use the environment created by the
+[documentation build](scripts/README.md).
 
 ```{r, eval = FALSE}
 install.packages("reticulate")
-reticulate::use_virtualenv(".venv", required = TRUE)
+reticulate::use_virtualenv("site/.venv", required = TRUE)
 library(ffiec.pq)
 
 available_ffiec() |> head()
@@ -190,5 +190,9 @@ facts |> count(item) |> collect()
 dbDisconnect(db)
 ```
 
-See the package website article "Data curation: the case of Call Reports" for a
-longer discussion of obtaining, processing, and using the data.
+## Documentation
+
+The [package website](https://iangow.github.io/ffiec.pq/) includes guides to
+curating Call Reports and using the data with R and Python.
+To preview the joint Quarto site locally, follow the
+[build instructions](scripts/README.md).

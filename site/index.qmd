@@ -1,0 +1,112 @@
+---
+pagetitle: Bank Call Reports in Parquet
+page-layout: full
+toc: false
+body-classes: home
+engine: knitr
+---
+
+```{r}
+#| include: false
+library(dplyr)
+db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+forms <- ffiec.pq::ffiec_scan_pqs(db, "por") |>
+  filter(date == as.Date("2026-09-30")) |>
+  count(financial_institution_filing_type) |>
+  collect()
+DBI::dbDisconnect(db, shutdown = TRUE)
+stopifnot(setequal(forms$financial_institution_filing_type, c("031", "041", "051")))
+counts <- setNames(forms$n, forms$financial_institution_filing_type)
+n <- function(form) format(as.numeric(counts[form]), big.mark = ",")
+```
+
+::::: {.home-intro}
+
+::: {.intro-text}
+
+[Bank data · R and Python]{.eyebrow}
+
+# Bank Call Reports in Parquet
+
+Follow US banks from one quarter to the next. Use `ffiec.pq` in R or `ffiec_pq` in Python to download Call Reports, build a local Parquet repository and keep it up to date.
+
+[Get started →](getting-started.qmd){.btn .btn-primary}
+
+:::
+
+::: {.example-table}
+
+[Panel of Reporters]{.eyebrow}
+
+[30 September 2026]{.file-label}
+
+| Form | Reporting institutions |
+|:-----|-----------------------:|
+| FFIEC 031 | `r n("031")` |
+| FFIEC 041 | `r n("041")` |
+| FFIEC 051 | `r n("051")` |
+| **Total** | **`r format(sum(as.numeric(counts)), big.mark = ",")`** |
+
+:::
+
+:::::
+
+::::: {.home-guides}
+
+::: {.home-sample}
+
+## Start with one quarter
+
+After [setting up your directories](getting-started.qmd#setup), run either example. Both write the same seven quarterly tables. The last line checks the files and their provenance.
+
+:::: {.panel-tabset group="language"}
+
+### R
+
+```r
+library(ffiec.pq)
+
+day <- "2026-09-30"
+update_ffiec(periods = day)
+check_ffiec(day)
+```
+
+### Python
+
+```python
+import ffiec_pq as fp
+
+day = "2026-09-30"
+fp.update_ffiec(periods=[day])
+print(fp.check_ffiec(day))
+```
+
+::::
+
+[R reference](reference/index.qmd) &ensp; [Python reference](python/index.qmd) &ensp; [CLI](cli.qmd)
+
+:::
+
+::: {.guide-list}
+
+## Explore the data
+
+[Do bank balance sheets balance?](articles/using-call-reports-r.qmd#balance)
+
+Compare reported totals with their components in R.
+
+[Which banks have the most assets?](articles/using-call-reports-python.qmd#assets)
+
+Follow the same five banks over time with Polars.
+
+[How do I pick up revisions?](articles/getting-raw-data.qmd#updates)
+
+Preview an update and keep the files it replaces.
+
+[What does a missing value mean?](articles/call-report-curation-details.qmd#missing)
+
+See how the packages handle confidential or unreported items.
+
+:::
+
+:::::

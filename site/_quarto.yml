@@ -1,0 +1,92 @@
+project:
+  type: website
+  render:
+    - "*.qmd"
+    - "articles/*.qmd"
+    - "reference/*.qmd"
+    - "python/*.qmd"
+  resources:
+    - /objects.json
+
+website:
+  title: ffiec.pq
+  site-url: https://iangow.github.io/ffiec.pq/
+  description: Download, curate and analyse bank Call Reports with R or Python.
+  favicon: mark.svg
+  navbar:
+    logo: mark.svg
+    left:
+      - text: Get started
+        href: getting-started.qmd
+      - text: Guides
+        menu:
+          - text: Curating Call Reports
+            href: articles/curate-call-reports.qmd
+          - text: Downloads and updates
+            href: articles/getting-raw-data.qmd
+          - text: Analysing banks with R
+            href: articles/using-call-reports-r.qmd
+          - text: Analysing banks with Python
+            href: articles/using-call-reports-python.qmd
+          - text: Data quality and provenance
+            href: articles/call-report-curation-details.qmd
+      - text: R reference
+        href: reference/index.qmd
+      - text: Python reference
+        href: python/index.qmd
+      - text: CLI
+        href: cli.qmd
+    right:
+      - icon: github
+        href: https://github.com/iangow/ffiec.pq
+        aria-label: GitHub repository
+  page-footer:
+    left:
+      - text: Ian D. Gow
+        href: authors.qmd
+      - text: MIT license
+        href: LICENSE-text.qmd
+    center: This project is independent of the FFIEC.
+    right:
+      - text: Guides
+        href: articles/index.qmd
+      - text: Report an issue
+        href: https://github.com/iangow/ffiec.pq/issues
+
+format:
+  html:
+    theme:
+      light: [cosmo, light.scss, theme.scss]
+      dark: [cosmo, theme.scss, dark.scss]
+    toc: true
+    code-copy: true
+    highlight-style:
+      light: github
+      dark: monokai
+    grid:
+      body-width: 815px
+      margin-width: 240px
+knitr:
+  opts_chunk:
+    message: false
+execute:
+  error: false
+  cache: false
+
+quartodoc:
+  style: pkgdown
+  dir: python
+  package: ffiec_pq
+  dynamic: true
+  title: Python reference
+  sections:
+    - title: Configuration
+      contents: [ffiec_raw_data_dir, ffiec_data_dir]
+    - title: Inspecting the repository
+      contents: [cached_ffiec, local_ffiec_periods, check_ffiec, ffiec_file_metadata]
+    - title: Downloads and updates
+      contents: [available_ffiec, download_ffiec_file, update_ffiec]
+    - title: Processing data
+      contents: [ffiec_process, ffiec_process_xbrls, ffiec_list_zips]
+    - title: Reading Parquet data
+      contents: [ffiec_scan_pqs, ffiec_list_pqs, ffiec_pivot, ffiec_check_pq_keys]

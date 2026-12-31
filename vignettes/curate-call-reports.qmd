@@ -1,202 +1,160 @@
 ---
 title: "Data curation: the case of Call Reports"
+subtitle: How a bank, a reporting date and an item identify a fact.
+author: Ian D. Gow
 engine: knitr
-author:
-  - name: Ian D. Gow
-    orcid: 0000-0002-6243-8409
-    email: iandgow@gmail.com
-date: 2026-02-18
-number-sections: true
-date-format: "D MMMM YYYY"
-format:
-  html:
-    toc: true
-    toc-location: right
-    toc-depth: 3
-    colorlinks: true
-    csl: jfe.csl
 bibliography: papers.bib
-execute:
-  eval: false
-keywords:
-  - Python
-  - Polars
+csl: jfe.csl
 ---
 
-```{r}
-#| include: false
-#| eval: true
-eval_articles <- identical(tolower(Sys.getenv("FFIEC_PQ_EVAL_ARTICLES")), "true")
-knitr::opts_chunk$set(
-  cache.path = "curate_call_reports_cache/",
-  eval = eval_articles
-)
+Suppose I want to know the total assets of each US bank at the end of each quarter. How much of my time should I spend reading ZIP files, fixing broken rows and figuring out which columns contain numbers? My answer is that I should do that work once and save the result for the next question.
 
-article_process_results <- function() {
-  data_dir <- Sys.getenv("DATA_DIR", unset = "")
-  if (!nzchar(data_dir) || !requireNamespace("arrow", quietly = TRUE)) {
-    return(NULL)
-  }
-  path <- file.path(data_dir, "ffiec", "ffiec_process_data.parquet")
-  if (!file.exists(path)) {
-    return(NULL)
-  }
-  arrow::read_parquet(path)
-}
-article_n <- function(x, fallback = "the generated") {
-  if (is.null(x)) fallback else format(nrow(x), big.mark = ",")
-}
-results <- article_process_results()
-```
+In [my original note](https://iangow.github.io/notes/published/curate_call_reports.html) I used Call Reports to illustrate an extension to the data science workflow in @Wickham:2023aa. In @Gow:2026aa I called the work of importing, tidying and **persisting** a data set *Curate*. The person doing the analysis can then start by **loading** the curated data. Often the same person does both jobs, a few months apart.
 
+![The data science workflow, separating curation from analysis.](images/data-science.png){#fig-workflow width=90%}
 
-```{r}
-#| include: false
-knitr::opts_chunk$set(
-  cache.path = "curate_call_reports_cache/",
-  eval = FALSE
-)
-```
+## Call Reports
 
-I recently [@Gow:2026aa] proposed an extension to the data science "whole game" of [R for Data Science](https://r4ds.hadley.nz/whole-game) [@Wickham:2023aa].
-In @Gow:2026aa, I used Australian stock price data to illustrate the data curation process and, in this note, I use US bank "Call Report" data as a second illustration.
-In effect, I provide complete instructions for building a high-performance data library covering all Call Reports data provided by the FFIEC Bulk Data website that can be constructed in less than ten minutes on fast hardware (or a couple of hours on an older machine).
-I also give a few brief demonstrations of how to use the curated data, with examples for both R and Python.
-I conclude by discussing challenges encountered during processing and offering some observations about AI and data curation.
+The [FFIEC Central Data Repository](https://cdr.ffiec.gov/public/ManageFacsimiles.aspx) makes Reports of Condition and Income available for most FDIC-insured institutions. These reports describe the filing institution. A bank holding company can own several banks, so a ranking by bank is a different exercise from ranking their parent companies.
 
-My extension of the data science "whole game"---depicted in @fig-whole-game below---adds a *persist* step to the original version, groups it with *import* and *tidy* into a single process, which I call *Curate*.
-As a complement to the new *persist* step, I also add a *load* step to the *Understand* process.^[As will be seen this, this *load* step will not generally be an elaborate one.
-The inclusion of a separate *load* step serves more to better delineate the distinction between the *Curate* process and the *Understand* process.]
-
-```{r}
-#| label: fig-whole-game 
-#| eval: true
-#| echo: false
-#| out.width: NULL
-#| fig-cap: |
-#|   A representation of the data science workflow
-#| fig-alt: |
-#|   A diagram displaying the data science workflow.
-
-knitr::include_graphics("images/data-science.png", dpi = 270)
-```
-
-In this note, as in @Gow:2026aa, I focus on the data curation (*Curate*) process.
-My rationale for separating *Curate* from *Understand* is that I believe that thinking about these separately clarifies certain best practices in the curation of data.
-In @Gow:2026aa, I used the notion of a service-level agreement to explain how the two processes can be delineated.
-My conception of *Curate* [@Gow:2026aa] encompasses some tasks that are included in the *transform* step (part of the *Understand* process) of @Wickham:2023aa.
-
-While I will argue that even the sole analyst who will perform all three processes can benefit from thinking about *Curate* separate from *Understand*, it is perhaps easiest to conceive of the *Curate* and *Understand* processes as involving different individuals or organizational units of the "whole game" of a data analysis workflow.
-In @Gow:2026aa, I used the idea of a service-level agreement to delineate the division of responsibilities between the *Curate* and *Understand* teams.
-In effect, I will act as a self-appointed, single-person, unpaid *Curate* team and I imagine potential users of call report data as my *Understand* clients.
-
-:::{.callout-tip text-align="left"}
-This note was written and rendered with [Quarto](https://quarto.org) using [RStudio](https://posit.co/products/open-source/rstudio/), an integrated development environment (IDE) for working with R.
-The source code for the original note is available [here](https://raw.githubusercontent.com/iangow/notes/main/published/curate_call_reports.qmd) and the latest PDF version is available [here](https://raw.githubusercontent.com/iangow/notes/main/published/curate_call_reports.pdf).
-
-In writing the R portions of this note, I used the packages listed below.^[Execute `install.packages(c("tidyverse", "farr", "DBI", "duckdb", "pak", dbplyr")` within R to install all the packages other than `ffiec.pq` that you will need to run the R code in this note.]
-
-I have not submitted `ffiec.pq` to CRAN.
-To install `ffiec.pq`, first install the `pak` package using `install.packages("pak")`.^[I already included `pak` in the command in the footnote to the previous paragraph.]
-Then, use `pak` to install `ffiec.pq` by typing `pak::pak("iangow/ffiec.pq")` in the R console.
-
-```{r}
-#| message: false
-library(ffiec.pq)
-library(tidyverse)
-library(farr)
-library(dbplyr)
-library(DBI)
-```
-
-For the Python portion of this note, I believe that you need `polars`, `pandas`, and `ffiec_data_collector` (if you use Python to get the zip files).
-In generating some plots, I use `seaborn` and `matplotlib`, but I don't include the associated code for reasons of space.
-So `pip install polars pandas ffiec_data_collector` probably suffices.
-:::
-
-# Call Reports
-
-According to [its website](https://www.ffiec.gov/about/mission), the Federal Financial Institutions Examination Council (FFIEC) "is an interagency body ... focused on promoting consistency in examination activities [related to United States financial institutions]."
-The FFIEC "does not regulate financial institutions [and its] jurisdiction is limited to prescribing uniform principles, standards, and report forms for the federal examination of financial institutions and making recommendations to promote uniformity in the supervision of financial institutions."
-
-One of the services provided by the FFIEC is its "Central Data Repository's Public Data Distribution website.
-Through [this site](https://cdr.ffiec.gov/public/ManageFacsimiles.aspx) you can obtain Reports of Condition and Income (Call Reports) for most FDIC-insured institutions. 
-The information available on this site is updated to reflect the most recent data for both prior and current periods. 
-The earliest data provided is from March 31, 2001."
-
-Many academic studies use Call Report data.
-For example, @kashyap2002banks [p. 52] states "our data come from the 'Call Reports,' the regulatory filings that all
-commercial banks having insured deposits submit each quarter. 
-The Call Reports include detailed information on the composition of bank balance sheets and some additional data on off-balance-sheet items. 
-These data are reported at the level of the individual bank."
-
-While raw data are offered by the FFIEC, some work is required to arrange the data into a form amenable to further analysis.
-In other words, some curation of the data is required.
-
-Several commercial data providers offer the FFIEC data in a curated form, but accessing those requires an institutional or individual subscription.
-It appears that the Federal Reserve Bank of Chicago once provided a curated data set on its [website](https://www.chicagofed.org/banking/financial-institution-reports/commercial-bank-data), but no longer does so.
-WRDS provides Call Report data extracted from the same sources I used as part of its basic subscription.
-Of course, no commercial providers of the data provide the source code used to transform the raw data into the form they deliver it in.
-
-Other services provide "API wrappers" that allow users to access the data via the FFIEC API, but this approach is best suited to real-time feeds of small amounts of data.
-Collation of the data into a single local, comprehensive repository using this approach seems impractical given the scale of the data.
-
-Regardless of the availability of paid curation services, in this note I will imagine that such sources either do not exist or are unavailable to my hypothetical *Understand* clients and illustrate how one can curate Call Reports data from the FFIEC source.
+Each quarter's **Panel of Reporters** (POR) identifies the filers. A **schedule** groups related information, such as the balance sheet (RC) or income statement (RI). A schedule can be spread across multiple files. The bank identifier `IDRSSD` lets us join the parts without depending on row order.
 
 ## Getting the raw data {#sec-raw-data}
 
-The FFIEC [Bulk Data Download site](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx) provides the Call Report data in two forms:
-zipped tab-delimited data files and zipped XBRL data files, one for each quarter.
-The package-site article [Getting the raw Call Report data](getting-raw-data.html) shows how to download these files into `RAW_DATA_DIR/ffiec` from R or Python.
-In R, `update_ffiec(dry_run = TRUE)` previews the downloads and conversions needed to maintain both repositories.
+[Get started](../getting-started.qmd) shows how to install either package and use `update_ffiec` to download and convert a quarter. To separate the two steps, first call `download_ffiec_file`. If you already have the ZIP, use its original name and leave it compressed.
 
 ## Processing the data
 
-With the raw data files in hand, the next task is to process these into files useful for analysis.
-For reasons I will discuss below, I will process the data into Parquet files.
-The Parquet format is described in *R for Data Science* [@Wickham:2023aa, p. 393] as "an open standards-based format widely used by big data systems."
-Parquet files provide a format optimized for data analysis, with a rich type system.
-More details on the Parquet format can be found in [Chapter 22](https://r4ds.hadley.nz/arrow) of @Wickham:2023aa and every code example in @Gow_2024 can be executed against Parquet data files created using my `db2pq` Python package as described in Appendix E of that book.
+Here I convert a single local ZIP and inspect the log. I use a temporary output directory so that this exercise leaves an existing repository intact. Each row describes one schedule or the roster. Some schedules use more than one text file.
 
-The easiest way to run the code I used to process the data is to install the `ffiec.pq` R package I have made available on GitHub.
-By default, the `ffiec.pq` package assumes that the raw data files can be found in a directory `ffiec` below the raw data repository and that processed data should be written to a directory `ffiec` below the processed Parquet repository.
-If `RAW_DATA_DIR` or `DATA_DIR` is not already set, the package will ask for those locations the first time an interactive R session needs them and can store the answers in `.Renviron`.
-The processed files will occupy about 3 GB of disk space, so make sure you have room for these there.
+::: {.panel-tabset group="language"}
 
-With the directories resolved, I can run `ffiec_process()` without any arguments to process all the raw TSV files.
-I can use `ffiec_list_zips()` to select a few files and supply their paths to `ffiec_process()` if I want to try the code on a smaller set first.
-With `use_multicore = TRUE`, each worker processes a different quarter, which increases the memory needed for the run.
+### R
 
 ```{r}
-#| cache: true
-#| eval: false
-#| output: true
-results <- ffiec_process(use_multicore = FALSE) |> system_time()
+#| results: hide
+library(ffiec.pq)
+library(dplyr)
+
+zip <- ffiec_list_zips() |>
+  filter(date == as.Date("2026-09-30")) |>
+  pull(zipfile)
+out <- tempfile()
+log <- ffiec_process(zip, data_dir = out)
+stopifnot(all(log$ok))
+parts <- log |> count(n_parts, name = "tables")
+parts
 ```
 
-For each quarter, `ffiec_process()` first reads the schedule headers to identify items reported on more than one schedule.
-It then reads one schedule at a time and writes nonmissing values directly to the Parquet file for the corresponding data type.
-If the same bank reports an item on two schedules, the function keeps a single copy of matching values and stops if the values conflict.
-It also writes the schedule index and roster.
-It checks the staged files before replacing the previous quarter's files.
-I can keep a copy of the previous files by setting `archive = TRUE`.
-I can also use `local_ffiec_periods()` to check for missing files and inspect the provenance recorded in their Parquet footers.
+### Python
 
-The `results` table has one row per schedule or roster in each quarter.
-Its `parquet` column names the schedule index or roster.
-If a parsing problem remains after the repair attempts, processing stops and leaves the previous files for that quarter in place.
-A successful run has `ok` equal to `TRUE` for every row.
+```{python}
+#| results: hide
+from tempfile import TemporaryDirectory
+
+import ffiec_pq as fp
+import polars as pl
+
+zips = fp.ffiec_list_zips()
+path = zips.filter(pl.col("date") == pl.date(2026, 9, 30))["zipfile"].item()
+with TemporaryDirectory() as out:
+    log = fp.ffiec_process(path, data_dir=out)
+assert log["ok"].all()
+parts = log.group_by("n_parts").len(name="tables").sort("n_parts")
+print(parts)
+```
+
+:::
+
+```{python}
+#| include: false
+nparts = parts["n_parts"].to_list()
+ntables = parts["tables"].to_list()
+```
 
 ```{r}
-results |> count(ok)
+#| echo: false
+stopifnot(all(parts$n_parts == unlist(reticulate::py$nparts)),
+          all(parts$tables == unlist(reticulate::py$ntables)))
+knitr::kable(parts, col.names = c("Files per schedule or roster", "Schedules and rosters"))
 ```
 
-The results table also includes the field `repairs` that we can inspect to determine if any "repairs" were made to the data as it was processed.
-As can be seen, a minority of the `r article_n(results)` schedule and roster files needed repairs.
-I discuss these repairs in more detail in the article on [Call Report curation details](call-report-curation-details.html#handling-embedded-newlines-and-tabs).
+The converters read schedule headers to identify items, join the parts of a schedule and send nonmissing values to a Parquet writer for each data type. Two schedules can report the same item for the same bank. The converters keep one copy when the values agree and stop on a conflict. The log records repairs and names the schedule index or roster.
+
+For several quarters R can distribute the work across processes with `use_multicore = TRUE`. Each worker needs memory for its own quarter. See the [conversion benchmarks](https://github.com/iangow/ffiec.pq/blob/main/data-raw/benchmark-conversion.md) for timings on a single quarter.
+
+## What gets stored? {#tables}
+
+The following counts come from the Parquet footers for the complete September 2026 quarter. All seven filenames end in `_20260930.parquet`.
 
 ```{r}
-results |>
-  unnest(repairs) |>
-  count(repairs)
+#| echo: false
+tables <- c("por", "ffiec_schedules", "ffiec_float", "ffiec_int",
+            "ffiec_str", "ffiec_date", "ffiec_bool")
+paths <- file.path(out, "ffiec", paste0(tables, "_20260930.parquet"))
+rows <- vapply(paths, function(x) arrow::ParquetFileReader$create(x)$num_rows,
+               numeric(1))
+contents <- c("Reporting institutions", "Items and the schedules that contain them",
+              "Amounts and ratios", "Integer counts and codes", "Text",
+              "Reported dates", "True or false responses")
+knitr::kable(data.frame(Table = tables, Contents = contents, Rows = unname(rows)),
+             format.args = list(big.mark = ",", scientific = FALSE))
 ```
+
+Each typed table has four columns. The first three, `IDRSSD`, `date` and `item`, identify a fact. The last, `value`, has one type throughout the table. Adding an item to a schedule can add rows without changing the columns in the Parquet files.
+
+The two undated dictionaries, [ffiec_items](../reference/ffiec_items.qmd) and [ffiec_item_details](../reference/ffiec_item_details.qmd), provide descriptions and definitions. The dated schedule index answers a different question.
+
+## Where is total assets? {#items}
+
+Look up the two item codes in the index for a full quarter. This example reads the files created in [Get started](../getting-started.qmd).
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```{r}
+#| results: hide
+db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+index <- ffiec_scan_pqs(db, "ffiec_schedules") |>
+  filter(date == as.Date("2026-09-30"),
+         item %in% c("RCFD2170", "RCON2170")) |>
+  arrange(item) |>
+  collect()
+index
+DBI::dbDisconnect(db, shutdown = TRUE)
+```
+
+### Python
+
+```{python}
+#| results: hide
+index = (
+    fp.ffiec_scan_pqs("ffiec_schedules")
+    .filter(
+        pl.col("date") == pl.date(2026, 9, 30),
+        pl.col("item").is_in(["RCFD2170", "RCON2170"]),
+    )
+    .sort("item")
+    .collect()
+)
+print(index)
+```
+
+:::
+
+```{python}
+#| include: false
+schedule_names = index["schedule"].list.join(", ").to_list()
+```
+
+```{r}
+#| echo: false
+index$schedule <- vapply(index$schedule, toString, character(1))
+stopifnot(nrow(index) == 2L, all(index$schedule == unlist(reticulate::py$schedule_names)))
+knitr::kable(index[c("item", "schedule")], col.names = c("Item", "Schedules"))
+```
+
+Both items appear on RC and RCRII. The index records the presence of a column even if no bank reports a value. To count banks with assets, query `ffiec_float`. Counting appearances in the schedule index would answer the wrong question.
+
+Next try the [R analysis](using-call-reports-r.qmd) or the [Python analysis](using-call-reports-python.qmd). The [data quality guide](call-report-curation-details.qmd) examines the assumptions behind these tables.

@@ -1,0 +1,16 @@
+/_site/
+/.quarto/
+/.venv/
+/reference/
+/python/
+/objects.json
+/authors.qmd
+/LICENSE-text.qmd
+/_commands.qmd
+/articles/*.qmd
+!/articles/index.qmd
+/articles/images/
+/articles/papers.bib
+/articles/jfe.csl
+**/*.quarto_ipynb
+**/*_files/

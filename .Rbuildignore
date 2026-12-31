@@ -9,3 +9,5 @@
 ^pyproject\.toml$
 ^uv\.lock$
 ^python$
+^site$
+^scripts$

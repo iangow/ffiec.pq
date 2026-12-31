@@ -1,175 +1,158 @@
 ---
-title: "Getting the raw Call Report data"
-jupyter: ffiec-pq-docs
-author:
-  - name: Ian D. Gow
-    orcid: 0000-0002-6243-8409
-    email: iandgow@gmail.com
-date: 2026-02-18
-number-sections: true
-date-format: "D MMMM YYYY"
-format:
-  html:
-    toc: true
-    toc-location: right
-    toc-depth: 3
-    colorlinks: true
-execute:
-  eval: false
-  cache: true
-keywords:
-  - Python
-  - FFIEC
-  - Call Reports
+title: Downloads and updates
+subtitle: Build a Call Report repository and keep a record of earlier releases.
+engine: knitr
 ---
 
-This article shows how to download FFIEC Call Report bulk data from R or Python.
-It is based on the raw-data section of the original note
-["Data curation: The case of Call Reports"](https://iangow.github.io/notes/published/curate_call_reports.html#sec-raw-data).
+The [FFIEC bulk data site](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx) offers a tab-delimited **All Schedules** ZIP and an **XBRL** ZIP for each reporting date. Most analyses here use All Schedules. The [setup guide](../getting-started.qmd#install) covers installation and the two directory settings.
 
-The Python chunks are not evaluated during routine package-site builds, because
-running them downloads data from the FFIEC website.
+## Getting the raw data {#sec-raw-data}
 
-## FFIEC bulk files
+In R, `reticulate` calls the Python package `ffiec-data-collector`. You can run the entire workflow from R without installing `ffiec-pq`. In Python the `download` extra provides the same collector.
 
-The FFIEC [Bulk Data Download site](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx) provides Call Report data in two forms:
+If you want both the ZIP and Parquet files, go straight to [one update](#updates). To keep just the ZIP, list the reporting dates and download one quarter.
 
-- zipped tab-delimited data files, one for each quarter
-- zipped XBRL data files, one for each quarter
+::: {.panel-tabset group="language"}
 
-At the time I wrote the original note, getting the complete archive through the
-website meant downloading roughly 100 files for each format.
-The data are not as amenable to automated downloading as some other government
-data sets, but the Python package `ffiec_data_collector` can collect the files.
-
-## Raw data directory
-
-I organize raw and processed data in repositories with source-specific
-subdirectories.
-For this package, raw FFIEC zip files live under `RAW_DATA_DIR/ffiec`.
-
-Set `RAW_DATA_DIR` in the shell before rendering, or set it in the Python
-process:
-
-```{python}
-import os
-from pathlib import Path
-
-# Uncomment and edit this line if RAW_DATA_DIR is not set in your shell.
-# os.environ["RAW_DATA_DIR"] = "/path/to/raw_data"
-
-raw_data_dir = Path(os.environ["RAW_DATA_DIR"]).expanduser()
-download_dir = raw_data_dir / "ffiec"
-download_dir.mkdir(parents=True, exist_ok=True)
-
-print(download_dir)
-```
-
-The R package will separately prompt for `RAW_DATA_DIR` and `DATA_DIR` in
-interactive sessions if either variable is missing when processing or reading
-the data.
-
-## Download and update from R
-
-With the Python package `ffiec-data-collector` available to `reticulate`,
-the R package can list available quarters and download a ZIP directly.
-For example, with the documentation environment in `.venv` and R running
-from the repository root, I can use the following code.
+### R
 
 ```r
 library(ffiec.pq)
-reticulate::use_virtualenv(".venv", required = TRUE)
-latest <- available_ffiec()$date[1]
-path <- download_ffiec_file(latest)
-cached_ffiec(verify = TRUE)
+head(available_ffiec())
+path <- download_ffiec_file("2026-09-30")
 ```
 
-To maintain both the ZIPs and Parquet files, I use `update_ffiec()`.
-I first preview the work, as an initial run can fetch the entire history.
+### Python
+
+```python
+import ffiec_pq as fp
+
+print(fp.available_ffiec().head())
+path = fp.download_ffiec_file("2026-09-30")
+```
+
+:::
+
+Look for `FFIEC CDR Call Bulk All Schedules 09302026.zip` in `RAW_DATA_DIR/ffiec`. The filename uses month, day and year. The adjacent `.zip.dcf` receipt records the download time, source, file size, hashes and, when available, the FFIEC **Call Updated** date.
+
+Calling `download_ffiec_file()` again reuses a valid ZIP. To request a fresh copy and retain the previous one, set `force` and `archive` to true. Direct downloads and conversions default to archiving off. The updater archives replacements by default.
+
+## Keep a repository current {#updates}
+
+I usually preview the work. With no period filter, even a six-year refresh window can trigger a much longer download on an empty machine. The updater fills gaps **throughout the history**.
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```r
 update_ffiec(dry_run = TRUE)
-update_ffiec(periods = latest)
+update_ffiec(periods = "2026-09-30", quiet = FALSE)
 ```
 
-Without a period filter, the updater fills historical gaps and checks
-the latest 24 listed quarters for revisions. It archives replaced files
-by default. I can use `update_ffiec(offline = TRUE)` to work entirely
-from local ZIPs without Python. For XBRL data I add `format = "xbrl"`.
+### Python
 
-## Download TSV files with Python
-
-The following code downloads the four most recent tab-delimited Call Report bulk
-files.
-This is a conservative first run that confirms the setup before downloading the
-complete archive.
-
-```{python}
-import time
-import ffiec_data_collector as fdc
-
-downloader = fdc.FFIECDownloader(download_dir=download_dir)
-periods = downloader.select_product(fdc.Product.CALL_SINGLE)
-
-results = []
-for period in periods[:4]:
-    print(f"Downloading {period.yyyymmdd}...", end=" ")
-    result = downloader.download(
-        product=fdc.Product.CALL_SINGLE,
-        period=period.yyyymmdd,
-        format=fdc.FileFormat.TSV,
-    )
-    results.append(result)
-
-    if result.success:
-        print(f"success ({result.size_bytes:,} bytes)")
-    else:
-        print(f"failed: {result.error_message}")
-
-    # Be respectful to government servers.
-    time.sleep(1)
-
-successful = sum(1 for result in results if result.success)
-print(f"\nCompleted: {successful}/{len(results)} downloads")
+```python
+print(fp.update_ffiec(dry_run=True))
+fp.update_ffiec(periods=["2026-09-30"], quiet=False)
 ```
 
-To download all TSV files, remove `[:4]` from:
+:::
 
-```{python}
-for period in periods[:4]:
-    ...
-```
+A preview reads the online listing and local files. It leaves the ZIPs and Parquet files alone. Each row identifies a quarter needing work. A missing value in `rebuild` means the decision depends on the new ZIP. An empty result means there is no work under the chosen policy.
 
-For a full archive download, consider using a longer delay, such as
-`time.sleep(5)`.
-The TSV zip files occupy roughly 800 MB at the time of the original note, so
-confirm that the target disk has enough space.
+For routine maintenance, omit `periods`. Within the latest 24 listed quarters the updater checks the product-wide update date against the receipt. A newer or unknown date can prompt another download. Comparing the ZIP and uncompressed contents prevents a change in packaging alone from triggering a rebuild.
 
-## Download XBRL files
+| Setting | What it does |
+|:--|:--|
+| `refresh = 24` | Check the latest six years for revisions and fill historical gaps. |
+| `refresh = 0` | Fill gaps and repair incomplete data. |
+| `refresh = "all"` | Extend revision checks to the whole history. |
+| `force_download` | Fetch the selected ZIPs even if the receipts look current. |
+| `force_rebuild` | Convert the selected ZIPs even if the tables look current. |
 
-The XBRL files are not used in the main Parquet curation workflow, but they can
-be downloaded by changing the requested file format:
+The FFIEC update date applies to the product as a whole. To investigate a suspected change in an older quarter, restrict `periods` and force the download. See [data version control](call-report-curation-details.qmd#versions) for what to retain.
 
-```{python}
-result = downloader.download(
-    product=fdc.Product.CALL_SINGLE,
-    period=periods[0].yyyymmdd,
-    format=fdc.FileFormat.XBRL,
-)
-```
+## Use local ZIPs {#offline}
 
-The XBRL archive is much larger than the TSV archive; the original note
-estimated it at roughly 6 GB.
+You can also place ZIPs in the raw directory yourself. Keep their original filenames. With `offline` enabled the updater works from the local ZIPs and needs no collector. An online-only placeholder in a synced directory must be made available locally first.
 
-## Next step
+::: {.panel-tabset group="language"}
 
-After the raw zip files are available in `RAW_DATA_DIR/ffiec`, process them from
-R:
+### R
 
 ```r
 library(ffiec.pq)
-
-results <- ffiec_process(use_multicore = FALSE)
+cached_ffiec(verify = TRUE)
+update_ffiec(periods = "2026-09-30", offline = TRUE)
+local_ffiec_periods()
 ```
 
-The processing step writes Parquet files under `DATA_DIR/ffiec`.
+### Python
+
+```python
+import ffiec_pq as fp
+
+print(fp.cached_ffiec(verify=True))
+fp.update_ffiec(periods=["2026-09-30"], offline=True)
+print(fp.local_ffiec_periods())
+```
+
+:::
+
+Verification reads the ZIPs and can take time. Without `verify` the inventory reads filenames, sizes and receipts. A valid manual download can be `untracked` because it lacks a receipt. Use an offline forced rebuild to replace older Parquet files with unknown provenance.
+
+## Select schedules {#selection}
+
+For a balance sheet analysis I need Schedule RC and the Panel of Reporters (POR). I can use the following code to build the subset used in the [R](using-call-reports-r.qmd) and [Python](using-call-reports-python.qmd) guides.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```r
+quarters <- c("2025-09-30", "2025-12-31", "2026-03-31",
+              "2026-06-30", "2026-09-30")
+selected <- c("RC", "POR")
+update_ffiec(periods = quarters, schedules = selected)
+local_ffiec_periods(schedules = selected)
+```
+
+### Python
+
+```python
+quarters = [
+    "2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"
+]
+selected = ["RC", "POR"]
+fp.update_ffiec(periods=quarters, schedules=selected)
+print(fp.local_ffiec_periods(schedules=selected))
+```
+
+:::
+
+The download still retrieves each complete ZIP. Selection saves local processing and storage by reading only the requested schedules and their parts. The resulting tables live under `DATA_DIR/ffiec/subsets/por+rc/`. Use the same `schedules` argument for queries, checks and updates. Order and case do not matter. Omitting it selects full quarters.
+
+## XBRL files {#xbrl}
+
+If you need the original units, decimals or reported text, each XBRL ZIP contains individual XML filings. Both packages process one filing at a time into a single `xbrl_YYYYMMDD.parquet` file. Schedule selection applies only to TSV. Install `xml2` for XBRL conversion in R.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```r
+update_ffiec(periods = "2026-09-30", format = "xbrl")
+check_ffiec("2026-09-30", format = "xbrl")
+```
+
+### Python
+
+```python
+fp.update_ffiec(periods=["2026-09-30"], format="xbrl")
+print(fp.check_ffiec("2026-09-30", format="xbrl"))
+```
+
+:::
+
+To convert a particular local XBRL ZIP, pass its path to [ffiec_process_xbrls in R](../reference/ffiec_process_xbrls.qmd) or [in Python](../python/ffiec_process_xbrls.qmd).

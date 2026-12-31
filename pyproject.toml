@@ -1,18 +1,17 @@
 [project]
 name = "ffiec-pq-docs"
 version = "0.1.0"
-description = "Python dependencies for ffiec.pq documentation articles"
-requires-python = ">=3.10"
+description = "Build the joint R and Python documentation for FFIEC Call Reports"
+requires-python = ">=3.12"
 dependencies = [
-  "ffiec-data-collector",
-  "ipykernel",
-  "jupyter",
-  "jupyter-cache",
-  "matplotlib",
-  "pandas",
-  "polars",
-  "seaborn",
+  "ffiec-pq[download]",
+  "quartodoc>=0.11,<0.12",
+  "griffe<2",
+  "matplotlib>=3.9",
 ]
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+ffiec-pq = { path = "python", editable = true }

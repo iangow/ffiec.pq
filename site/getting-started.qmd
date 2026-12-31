@@ -1,0 +1,246 @@
+---
+title: Get started
+subtitle: Download one quarter and find total assets for each reporting bank.
+engine: knitr
+---
+
+The [FFIEC bulk download service](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx) publishes a ZIP for each quarter. Start with the tab-delimited **All Schedules** file for 30 September 2026. You can work entirely in either language. Changing a language tab also changes the other tabs on the page.
+
+## Install a package {#install}
+
+::: {.panel-tabset group="language"}
+
+### R
+
+Install `ffiec.pq` from GitHub. The example uses DuckDB for queries. For downloads, `reticulate` runs `ffiec-data-collector` behind the scenes. In a fresh R session you can ask it to manage the Python environment.
+
+```r
+install.packages(c("pak", "duckdb", "tidyr", "reticulate"))
+pak::pak("iangow/ffiec.pq")
+reticulate::py_require("ffiec-data-collector>=2.0.0rc2,<3")
+library(ffiec.pq)
+```
+
+If you already use a Python environment with the collector, select it with `reticulate::use_virtualenv()` instead. Local conversion, including an [offline update](articles/getting-raw-data.qmd#offline), works in R without Python.
+
+### Python
+
+Use Python 3.12 or later. Install [Git LFS](https://git-lfs.com/) before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run
+
+```sh
+git lfs install
+git clone https://github.com/iangow/ffiec.pq.git
+cd ffiec.pq/python
+python -m pip install '.[download]'
+```
+
+The `download` extra installs `ffiec-data-collector`. Omit the extra for offline use. If you use uv, run `uv sync --locked --extra download` in the same directory and start Python with `uv run --locked --extra download python`.
+
+```python
+import ffiec_pq as fp
+```
+
+:::
+
+## Choose two directories {#setup}
+
+Keep the original ZIPs and the generated Parquet files separate. Both packages append `ffiec/` to each parent directory. Skip this step if you already have `RAW_DATA_DIR` and `DATA_DIR` set.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```r
+Sys.setenv(
+  RAW_DATA_DIR = path.expand("~/call-reports/raw"),
+  DATA_DIR = path.expand("~/call-reports/parquet")
+)
+```
+
+### Python
+
+```python
+import os
+from pathlib import Path
+
+home = Path.home() / "call-reports"
+os.environ["RAW_DATA_DIR"] = str(home / "raw")
+os.environ["DATA_DIR"] = str(home / "parquet")
+```
+
+:::
+
+## Build one quarter {#one-quarter}
+
+Preview the work first. An update with no period filter can download the entire history. The second call fetches the ZIP if needed and writes the quarterly tables. Both languages can reuse the same files.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```r
+library(ffiec.pq)
+update_ffiec(periods = "2026-09-30", dry_run = TRUE)
+update_ffiec(periods = "2026-09-30")
+```
+
+```{r}
+#| results: hide
+library(ffiec.pq)
+status <- check_ffiec("2026-09-30")
+status[c("date", "n_tables", "complete", "provenance")]
+```
+
+### Python
+
+```python
+import ffiec_pq as fp
+
+print(fp.update_ffiec(periods=["2026-09-30"], dry_run=True))
+fp.update_ffiec(periods=["2026-09-30"])
+```
+
+```{python}
+#| results: hide
+import ffiec_pq as fp
+
+status = fp.check_ffiec("2026-09-30")
+print(status["n_tables"], status["complete"], status["provenance"])
+```
+
+:::
+
+```{r}
+#| echo: false
+stopifnot(status$complete, status$n_tables == 7,
+          status$provenance == "consistent")
+knitr::kable(status[c("date", "n_tables", "complete", "provenance")])
+```
+
+```{python}
+#| include: false
+assert status["n_tables"] == 7 and status["complete"]
+assert status["provenance"] == "consistent"
+```
+
+A complete quarter contains the bank roster (`por`), the item index (`ffiec_schedules`) and five tables of reported values. A consistent set of footers identifies a single source and conversion for those files. The [curation guide](articles/curate-call-reports.qmd) explains how the tables fit together.
+
+## Count reporting banks
+
+The Panel of Reporters has one row per institution and reporting date. Check that key, then count institutions by form. A scan covers all available quarters, so filter on the reporting date even if you have downloaded just one.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```{r}
+#| results: hide
+library(dplyr)
+db <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+keys <- ffiec_check_pq_keys(db, "por", c("IDRSSD", "date"))
+stopifnot(keys$ok)
+
+por <- ffiec_scan_pqs(db, "por") |>
+  filter(date == as.Date("2026-09-30"))
+forms <- por |>
+  count(form = financial_institution_filing_type) |>
+  arrange(form) |>
+  collect()
+forms
+```
+
+### Python
+
+```{python}
+#| results: hide
+import polars as pl
+
+keys = fp.ffiec_check_pq_keys("por", ["IDRSSD", "date"])
+assert keys["ok"]
+por = fp.ffiec_scan_pqs("por").filter(pl.col("date") == pl.date(2026, 9, 30))
+forms = (
+    por.group_by(form="financial_institution_filing_type")
+    .len()
+    .sort("form")
+    .collect()
+)
+print(forms)
+```
+
+:::
+
+```{python}
+#| include: false
+form_codes = forms["form"].to_list()
+form_counts = forms["len"].to_list()
+```
+
+```{r}
+#| echo: false
+stopifnot(identical(forms$form, unlist(reticulate::py$form_codes, use.names = FALSE)),
+          all(forms$n == unlist(reticulate::py$form_counts)))
+knitr::kable(forms, col.names = c("Form", "Institutions"), format.args = list(big.mark = ","))
+```
+
+## Find total assets
+
+The balance sheet is Schedule RC. Its total assets item ends in `2170`. For this example I use `RCFD2170` when available and otherwise use `RCON2170`. Adding the two items together would mix reporting scopes. Keep the bank identifier and date together when joining to the roster.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```{r}
+#| results: hide
+items <- c("RCFD2170", "RCON2170")
+assets <- ffiec_scan_pqs(db, "ffiec_float") |>
+  filter(date == as.Date("2026-09-30")) |>
+  ffiec_pivot(items = items) |>
+  mutate(assets = coalesce(RCFD2170, RCON2170))
+banks <- por |>
+  left_join(assets, by = c("IDRSSD", "date")) |>
+  select(IDRSSD, bank = financial_institution_name, assets) |>
+  arrange(desc(assets), IDRSSD) |>
+  collect()
+head(banks, 5)
+DBI::dbDisconnect(db, shutdown = TRUE)
+```
+
+### Python
+
+```{python}
+#| results: hide
+items = ["RCFD2170", "RCON2170"]
+facts = fp.ffiec_scan_pqs("ffiec_float").filter(
+    pl.col("date") == pl.date(2026, 9, 30)
+)
+assets = fp.ffiec_pivot(facts, items).with_columns(assets=pl.coalesce(items))
+banks = (
+    por.join(assets, on=["IDRSSD", "date"], how="left")
+    .select("IDRSSD", bank="financial_institution_name", assets="assets")
+    .sort(["assets", "IDRSSD"], descending=[True, False], nulls_last=True)
+    .collect()
+)
+print(banks.head(5))
+```
+
+:::
+
+```{python}
+#| include: false
+bank_ids = banks["IDRSSD"].to_list()
+bank_values = banks["assets"].to_list()
+```
+
+```{r}
+#| echo: false
+stopifnot(nrow(banks) == sum(forms$n), !anyNA(banks$assets),
+          identical(banks$IDRSSD, unlist(reticulate::py$bank_ids, use.names = FALSE)),
+          all(banks$assets == unlist(reticulate::py$bank_values)))
+knitr::kable(head(banks, 5), col.names = c("IDRSSD", "Bank", "Assets ($ thousands)"),
+             format.args = list(big.mark = ",", scientific = FALSE))
+```
+
+Both queries found total assets for all **`r format(nrow(banks), big.mark = ",")` banks** in this extract. FFIEC can revise a quarter, so your results can differ.
+
+Continue with [R and DuckDB](articles/using-call-reports-r.qmd) or [Python and Polars](articles/using-call-reports-python.qmd) to compare the balance sheets over time. For scheduled updates, see the [command line](cli.qmd).

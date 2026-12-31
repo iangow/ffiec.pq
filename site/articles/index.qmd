@@ -1,0 +1,23 @@
+---
+title: Guides
+toc: false
+---
+
+[Get started](../getting-started.qmd) with one quarter, then choose a guide.
+The articles draw on Ian Gow's [original Call Reports note](https://iangow.github.io/notes/published/curate_call_reports.html).
+
+## Build a repository
+
+- [Curating Call Reports](curate-call-reports.qmd) follows an item from a schedule in a ZIP to a row in a typed Parquet table.
+- [Downloads and updates](getting-raw-data.qmd) covers the first download, selected schedules, XBRL and the six-year refresh window.
+
+## Work with the data
+
+The same five quarters, from September 2025 to September 2026, underpin both analyses. Check balance sheets, examine submission timestamps and trace the assets of the five largest banks.
+
+- [R with DuckDB and dplyr](using-call-reports-r.qmd)
+- [Python with Polars](using-call-reports-python.qmd)
+
+## Check the results
+
+[Data quality and provenance](call-report-curation-details.qmd) explains how to check keys, interpret repairs and trace a table back to a particular ZIP.

@@ -1,0 +1,30 @@
+/*-- scss:defaults --*/
+$body-bg: #11212b;
+$body-color: #e3edf1;
+$pre-color: $body-color;
+$primary: #79dbc4;
+$navbar-bg: #0c1b23;
+$navbar-fg: #e3edf1;
+$navbar-hl: #8ce5ce;
+$border-color: #38505c;
+$link-color: #87e2cb;
+$code-bg: #213743;
+$code-color: #a3ebde;
+$code-block-bg: #182c36;
+
+/*-- scss:rules --*/
+body.quarto-dark {
+  code span:is(.at, .cf, .im, .kw, .pp) {color: #ff719f;}
+  code span:is(.an, .co, .cv, .do, .re) {color: #a3b5bd;}
+  main h1, main h1.title {color: #f1faf9;}
+  #title-block-header .subtitle, .intro-text section > p, .guide-list p,
+  .source-note, .example-table table.table th {color: #b8cdd5;}
+  .home-intro, .source-note, .nav-footer {border-color: #38505c;}
+  .example-table {background: #192f39; border-color: #63cbb5;}
+  .eyebrow, main .nav-tabs .nav-link {color: #8ce5ce;}
+  main .nav-tabs .nav-link.active {border-top-color: #8ce5ce;}
+  main table.table thead th {background: #1e3841; color: #d2f6ef; border-color: #48616d;}
+  .example-table table.table thead th {background: transparent;}
+  .intro-text .btn {background: #8ce5ce; border-color: #8ce5ce; color: #102831;}
+  .intro-text .btn:hover {background: #b3f4e3;}
+}
