@@ -125,6 +125,10 @@ fp.ffiec_process_xbrls(xbrl, data_dir="./pq")
   `ffiec_date` and `ffiec_bool`. Each has the key `IDRSSD, date, item`
   and a typed `value`. Empty fields and `CONF` yield no fact. Literal
   `NA` survives in text. Unknown items produce a warning and use text.
+* For FFIEC 031 Schedule RC-R, Part I, Python stores the leverage buffer
+  standard (`RCFALE89`) and leverage buffer (`RCFALE90`) as proportions in
+  `ffiec_float`. The June and September 2026 XBRL filings report both
+  in pure units. For example, `2.8921%` becomes `0.028921`.
 * `ffiec_schedules` maps each item to its list of schedules by date.
   `por` keeps identifier strings and stores submission times in UTC.
   The two item dictionaries are copied from the package if missing.
@@ -155,6 +159,9 @@ dependencies and `pkgload`, then run
 using a ZIP with its original FFIEC name. Supply additional ZIP paths to
 check more quarters. The script compares schema, keys, exact values,
 dictionaries and processing diagnostics in temporary directories.
+The comparison is strict. With the current R schema it will flag the two
+leverage buffer items in quarters from June 2026 that contain them. R
+currently puts them in the text table.
 
 Run `Rscript scripts/export-data.R` from `python/` to refresh the data
 resources from `R/sysdata.rda` and `data/*.rda`. These are the objects

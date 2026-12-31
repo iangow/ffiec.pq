@@ -55,6 +55,26 @@ def test_conversion(archive, tmp_path, monkeypatch):
     assert pq.read_metadata(path).num_row_groups > 1
 
 
+def test_leverage_buffers(archive, tmp_path):
+    path = archive(
+        {
+            "FFIEC CDR Call Schedule RCRI 03312024.txt": schedule(
+                "RCFALE89\tRCFALE90",
+                "1\t1.0000%\t2.8921%",
+                "2\t0.0000%\t",
+            ),
+        }
+    )
+    options = dict(data_dir=tmp_path, schedules="rcri")
+    fp.ffiec_process(path, **options)
+    facts = fp.ffiec_scan_pqs("ffiec_float", **options).collect()
+    assert facts.schema["value"] == pl.Float64
+    assert facts.sort("IDRSSD", "item")["value"].to_list() == pytest.approx(
+        [0.01, 0.028921, 0.0]
+    )
+    assert fp.ffiec_scan_pqs("ffiec_str", **options).collect().is_empty()
+
+
 def test_lazy_pivot(archive, tmp_path):
     fp.ffiec_process(archive(), data_dir=tmp_path)
     facts = fp.ffiec_scan_pqs("ffiec_float", data_dir=tmp_path)
