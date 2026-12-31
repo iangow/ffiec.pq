@@ -19,6 +19,10 @@
 #' @param use_multicore Logical; if \code{TRUE} and packages \code{future} and
 #'   \code{furrr} are installed, process zip files in parallel using
 #'   \code{future::multisession()}.
+#' @details Filings are parsed individually and written to one Parquet file
+#'   per quarter in row groups of at most 65,536 facts. Memory use depends on
+#'   the largest filing and the buffered facts. Each parallel worker processes
+#'   a separate quarter.
 #' @param ns_prefix XML namespace prefix to extract (default \code{"cc"}).
 #' @param prefix Optional filename prefix for output Parquet file names.
 #' @param archive Preserve replaced files under \code{archive/}. Defaults
@@ -58,31 +62,13 @@ process_xbrl_zip <- function(zipfile, out_dir, ns_prefix, prefix, archive) {
     stop("Package 'xml2' is required to process XBRL files.", call. = FALSE)
   }
 
-  x2 <- list(
-    read_xml     = utils::getFromNamespace("read_xml", "xml2"),
-    xml_find_all = utils::getFromNamespace("xml_find_all", "xml2"),
-    xml_name     = utils::getFromNamespace("xml_name", "xml2"),
-    xml_attr     = utils::getFromNamespace("xml_attr", "xml2"),
-    xml_text     = utils::getFromNamespace("xml_text", "xml2"),
-    xml_attrs    = utils::getFromNamespace("xml_attrs", "xml2")
-  )
-
   source <- .source_info(zipfile, "xbrl")
   date <- source$day
   date_raw <- format(date, "%Y%m%d")
   stage <- .new_stage(out_dir)
   on.exit(unlink(stage, recursive = TRUE))
-  res <- lapply(source$files, function(member) {
-    facts <- process_xbrl_inner_file(zipfile, member, ns_prefix, x2)
-    if (!nrow(facts) || anyNA(facts$IDRSSD) || anyNA(facts$date) ||
-        any(facts$date != date)) {
-      stop("Invalid or missing XBRL facts for ", date, " in ", member)
-    }
-    facts
-  })
   out_path <- file.path(stage, sprintf("%sxbrl_%s.parquet", prefix, date_raw))
-  meta <- c(source$meta, list(ffiec_table = "xbrl", ffiec_ns_prefix = ns_prefix))
-  .write_parquet(dplyr::bind_rows(res), out_path, meta)
+  .write_xbrl(zipfile, source, out_path, ns_prefix)
   .publish_quarter(stage, zipfile, source, archive, prefix)
 
   tibble::tibble(
@@ -93,53 +79,48 @@ process_xbrl_zip <- function(zipfile, out_dir, ns_prefix, prefix, archive) {
   )
 }
 
-#' @keywords internal
-#' @noRd
-process_xbrl_inner_file <- function(zipfile, inner_file, ns_prefix = "cc", x2) {
-
-  stopifnot(is.list(x2))
-  stopifnot(all(c(
-    "read_xml", "xml_find_all", "xml_name", "xml_attr", "xml_text", "xml_attrs"
-  ) %in% names(x2)))
-
-  # unz() returns a connection-like object that xml2 can read
-  con <- unz(zipfile, inner_file)
-  on.exit(try(close(con), silent = TRUE), add = TRUE)
-
-  doc <- x2$read_xml(con)
-
-  # NOTE: this assumes the document defines the prefix (e.g., xmlns:cc="...")
-  # If you ever hit "Undefined namespace prefix", you'll need xml_ns() mapping.
-  nodes <- x2$xml_find_all(doc, paste0(".//", ns_prefix, ":*"))
-
-  local_name <- function(x) {
-    nm <- x2$xml_name(x)
-    sub("^[^:]+:", "", nm)
-  }
-
-  df <- tibble::tibble(
-    item       = purrr::map_chr(nodes, local_name),
-    contextRef = x2$xml_attr(nodes, "contextRef"),
-    unitRef    = x2$xml_attr(nodes, "unitRef"),
-    decimals   = x2$xml_attr(nodes, "decimals"),
-    value      = x2$xml_text(nodes),
-    attrs      = purrr::map(nodes, x2$xml_attrs)  # named chr vector
+.write_xbrl <- function(zipfile, source, path, ns_prefix) {
+  prototype <- tibble::tibble(
+    IDRSSD = integer(), date = as.Date(character()), schedule = character(),
+    item = character(), unitRef = character(), decimals = character(),
+    value = character(), n_attrs = integer()
   )
+  meta <- c(source$meta, list(ffiec_table = "xbrl", ffiec_ns_prefix = ns_prefix))
+  stream <- .parquet_stream(path, prototype, meta)
+  on.exit(stream$close())
+  con <- file(zipfile, "rb")
+  on.exit(close(con), add = TRUE)
+  for (i in seq_len(nrow(source$files))) {
+    xml <- .read_member(zipfile, source$files, i, con)
+    facts <- process_xbrl_inner_file(xml, source$files$filename[i],
+                                     ns_prefix, source$day)
+    stream$append(facts)
+  }
+  stream$flush()
+}
 
-  df |>
-    tidyr::separate_wider_regex(
-      "contextRef",
-      c(
-        schedule = "^[^_]+", "_",
-        IDRSSD   = "[0-9]+", "_",
-        date     = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
-      )
-    ) |>
-    dplyr::mutate(
-      n_attrs = lengths(.data$attrs),
-      IDRSSD  = as.integer(.data$IDRSSD),
-      date    = as.Date(.data$date)
-    ) |>
-    dplyr::select(-"attrs") |>
-    dplyr::select("IDRSSD", "date", "schedule", "item", dplyr::everything())
+process_xbrl_inner_file <- function(xml, inner_file, ns_prefix, day) {
+  doc <- xml2::read_xml(xml)
+  nodes <- xml2::xml_find_all(doc, paste0(".//", ns_prefix, ":*"))
+
+  # A filing reuses each context for many facts. Parse each distinct
+  # reference once and map the results back in document order.
+  refs <- xml2::xml_attr(nodes, "contextRef")
+  contexts <- unique(refs)
+  parts <- stringr::str_match(
+    contexts, "^([^_]+)_([0-9]+)_([0-9]{4}-[0-9]{2}-[0-9]{2})$"
+  )
+  ids <- suppressWarnings(as.integer(parts[, 3]))
+  if (!length(nodes) || anyNA(parts) || anyNA(ids) ||
+      any(parts[, 4] != as.character(day))) {
+    stop("Invalid or missing XBRL facts for ", day, " in ", inner_file)
+  }
+  index <- match(refs, contexts)
+  tibble::new_tibble(list(
+    IDRSSD = ids[index], date = rep(day, length(nodes)),
+    schedule = parts[index, 2], item = xml2::xml_name(nodes),
+    unitRef = xml2::xml_attr(nodes, "unitRef"),
+    decimals = xml2::xml_attr(nodes, "decimals"),
+    value = xml2::xml_text(nodes), n_attrs = lengths(xml2::xml_attrs(nodes))
+  ), nrow = length(nodes))
 }

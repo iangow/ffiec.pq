@@ -28,9 +28,9 @@ Imports:
     stringr,
     tibble,
     DBI,
-    dbplyr,
-    duckdb
+    dbplyr
 Suggests:
+    duckdb,
     knitr,
     pkgdown,
     quarto,

@@ -163,10 +163,9 @@ By default, the `ffiec.pq` package assumes that the raw data files can be found 
 If `RAW_DATA_DIR` or `DATA_DIR` is not already set, the package will ask for those locations the first time an interactive R session needs them and can store the answers in `.Renviron`.
 The processed files will occupy about 3 GB of disk space, so make sure you have room for these there.
 
-With the directories resolved, I can load my package and run a single command `ffiec_process()` without any arguments to process *all* the raw data files.^[Note the using the argument `use_multicore = TRUE` gives me about a five-time improvement in performance, but you will see different results depending on your system.
-You might test the code on a few files before running the whole thing.
-The `ffiec_process()` can accept a list of fully qualified paths to zipfiles, which can be created with the help of `ffiec_list_zips()`.]
-This takes about five minutes to run (for me):
+With the directories resolved, I can run `ffiec_process()` without any arguments to process all the raw TSV files.
+I can use `ffiec_list_zips()` to select a few files and supply their paths to `ffiec_process()` if I want to try the code on a smaller set first.
+With `use_multicore = TRUE`, each worker processes a different quarter, which increases the memory needed for the run.
 
 ```{r}
 #| cache: true
@@ -175,14 +174,16 @@ This takes about five minutes to run (for me):
 results <- ffiec_process(use_multicore = FALSE) |> system_time()
 ```
 
-For each quarter, `ffiec_process()` first writes a temporary Parquet file for each schedule.
-It then organizes the data by variable type and creates the schedule index and roster.
+For each quarter, `ffiec_process()` first reads the schedule headers to identify items reported on more than one schedule.
+It then reads one schedule at a time and writes nonmissing values directly to the Parquet file for the corresponding data type.
+If the same bank reports an item on two schedules, the function keeps a single copy of matching values and stops if the values conflict.
+It also writes the schedule index and roster.
 It checks the staged files before replacing the previous quarter's files.
 I can keep a copy of the previous files by setting `archive = TRUE`.
 I can also use `local_ffiec_periods()` to check for missing files and inspect the provenance recorded in their Parquet footers.
 
 The `results` table has one row per schedule or roster in each quarter.
-Its `parquet` column names the schedule index or roster that remains after the temporary files have been discarded.
+Its `parquet` column names the schedule index or roster.
 If a parsing problem remains after the repair attempts, processing stops and leaves the previous files for that quarter in place.
 A successful run has `ok` equal to `TRUE` for every row.
 
@@ -190,7 +191,7 @@ A successful run has `ok` equal to `TRUE` for every row.
 results |> count(ok)
 ```
 
-The results table also includes the field `repairs` that we can inspect to determine if any "repairs" were made to the data as it was processed in the first phase.
+The results table also includes the field `repairs` that we can inspect to determine if any "repairs" were made to the data as it was processed.
 As can be seen, a minority of the `r article_n(results)` schedule and roster files needed repairs.
 I discuss these repairs in more detail in the article on [Call Report curation details](call-report-curation-details.html#handling-embedded-newlines-and-tabs).
 

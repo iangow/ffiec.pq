@@ -317,8 +317,8 @@ fp.ffiec_process_xbrls(xbrl, data_dir="./pq")
 * The log records repaired newlines, tabs and invalid dates. As in R,
   surplus tabs are assigned to the last text field. This is ambiguous
   for the June 2004 RIE record for bank 490937. The log's `parquet`
-  column names the persistent schedule index or roster. Python creates
-  no temporary wide Parquet tables.
+  column names the persistent schedule index or roster. Both packages
+  stream the typed Parquet outputs without temporary wide tables.
 * Dates use the `YYYYMMDD` suffix in Parquet filenames and `MMDDYYYY`
   in ZIP filenames. Row order and Parquet compression can differ from R.
 
@@ -326,13 +326,14 @@ fp.ffiec_process_xbrls(xbrl, data_dir="./pq")
 
 Run `uv run --locked python -m pytest` for the offline tests.
 To compare fresh outputs from this checkout with R, install the R package
-dependencies, `pkgload`, `xml2` and `tidyr`, then run
+dependencies, `pkgload` and `xml2`, then run
 `uv run --locked python scripts/compare-r.py --fixture` for a small
 offline regression test covering TSV and XBRL. To check a real TSV quarter, run
 `uv run --locked python scripts/compare-r.py "/path/to/FFIEC CDR Call Bulk All Schedules 03312001.zip"`
 using a ZIP with its original FFIEC name. Supply additional ZIP paths to
-check more quarters. The script compares schema, keys, exact values,
-dictionaries and processing diagnostics in temporary directories.
+check more quarters. For XBRL, put `--xbrl` before the ZIP paths. The
+script compares schemas, keys and exact values in temporary directories.
+For TSV, it also checks the dictionaries and processing diagnostics.
 It also checks that each package reads the other's provenance.
 Both packages use the same item schema, including the two leverage buffer
 items first reported in June 2026.

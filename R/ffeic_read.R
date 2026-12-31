@@ -25,19 +25,17 @@ ffiec_get_ok <- function(df) isTRUE(attr(df, "ok"))
 #'
 #' @param zipfile Path to the bulk FFIEC zip file.
 #' @param inner_file Internal file path inside the zip.
+#' @param cols Validated names from the schedule header.
 #' @param schema Arrow schema mapping.
 #' @param xbrl_to_readr XBRL-to-readr type mapping.
 #'
 #' @return A tibble with columns parsed according to the schema where possible.
 #' @keywords internal
 #' @noRd
-read_call_from_zip <- function(zipfile, inner_file, schema, xbrl_to_readr) {
+read_call_from_zip <- function(zipfile, inner_file, cols, schema, xbrl_to_readr) {
 
   debug <- isTRUE(getOption("ffiec.pq.debug", FALSE))
 
-  raw_cols <- get_header_from_zip_tsv(zipfile, inner_file)
-  cols <- clean_cols(raw_cols)
-  check_header(cols, inner_file)
   expected_cols <- length(cols)
 
   ffiec_col_overrides <- default_ffiec_col_overrides()

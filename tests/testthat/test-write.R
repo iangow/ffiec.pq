@@ -110,7 +110,6 @@ test_that("mid-install errors restore old files and remove new ones", {
 
 test_that("XBRL metadata, archive and context validation use the quarter end", {
   skip_if_not_installed("xml2")
-  skip_if_not_installed("tidyr")
   tmp <- withr::local_tempdir()
   build <- function(value, day = "2026-09-30") {
     xml <- sprintf(paste0(

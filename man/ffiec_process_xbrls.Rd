@@ -53,4 +53,9 @@ Directory resolution follows the same rules as \code{ffiec_process()}:
 \code{raw_data_dir} / \code{RAW_DATA_DIR} for inputs and
 \code{data_dir} / \code{DATA_DIR} for outputs, optionally with a schema
 subdirectory when \code{schema} is non-\code{NULL}.
+
+Filings are parsed individually and written to one Parquet file
+  per quarter in row groups of at most 65,536 facts. Memory use depends on
+  the largest filing and the buffered facts. Each parallel worker processes
+  a separate quarter.
 }

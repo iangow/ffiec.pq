@@ -88,6 +88,7 @@ test_that("roster and schedule selections work independently of unselected data"
 })
 
 test_that("scans, filename lookups and key checks use the same subset", {
+  skip_if_not_installed("duckdb")
   skip_if_not_installed("tidyr")
   root <- withr::local_tempdir()
   path <- test_zip(root, multipart_members())

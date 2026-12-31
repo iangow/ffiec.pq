@@ -97,6 +97,7 @@
 .zip_manifest <- function(path, period, format, schedules = NULL) {
   entries <- zip::zip_list(path)
   entries <- entries[entries$type == "file", , drop = FALSE]
+  entries$crc <- stringr::str_pad(as.character(entries$crc32), 8L, pad = "0")
   files <- entries$filename
   if (anyDuplicated(files)) stop("Duplicate ZIP member in ", basename(path))
   token <- format(period, "%m%d%Y")
@@ -106,7 +107,7 @@
     if (!length(filings) || !all(endsWith(filings, paste0(" ", token, ".xbrl.xml")))) {
       stop("Expected XBRL filings for ", period)
     }
-    data <- filings
+    data <- entries[selected, , drop = FALSE]
   } else {
     selected <- tolower(basename(files)) != "readme.txt"
     files <- files[selected]
@@ -145,18 +146,66 @@
       }
     }
   }
-  list(entries = entries, selected = selected, data = data, schedules = schedules)
+  list(entries = entries, selected = selected, data = data,
+       schedules = schedules, format = format)
 }
 
 .file_hash <- function(path) {
   digest::digest(file = path, algo = "sha256", serialize = FALSE)
 }
 
+# Opening unz() by name scans the ZIP directory for each of thousands of
+# filings. For unencrypted DEFLATE entries use the offset and sizes supplied
+# by zip_list(), including ZIP64 sizes. The 30-byte local header gives the
+# filename and extra-field lengths that precede the compressed bytes.
+.inflate_filing <- function(con, entries, i) {
+  if (!identical(entries$encryption[i], "none")) return(NULL)
+  seek(con, entries$offset[i], origin = "start")
+  header <- readBin(con, "raw", 30L)
+  if (length(header) != 30L || !identical(header[1:4], charToRaw("PK\003\004"))) {
+    stop("Invalid ZIP header for ", entries$filename[i])
+  }
+  if (!identical(header[9:10], as.raw(c(8, 0)))) return(NULL)
+  lengths <- readBin(header[27:30], integer(), n = 2L, size = 2L,
+                     signed = FALSE, endian = "little")
+  name <- readBin(con, "raw", lengths[1])
+  if (!identical(name, charToRaw(enc2utf8(entries$filename[i])))) {
+    stop("ZIP member name mismatch for ", entries$filename[i])
+  }
+  seek(con, lengths[2], origin = "current")
+  n <- entries$compressed_size[i]
+  compressed <- readBin(con, "raw", n)
+  if (length(compressed) != n) stop("Truncated ZIP member: ", entries$filename[i])
+  inflated <- zip::inflate(compressed, raw = TRUE,
+                           size = entries$uncompressed_size[i] + 1)
+  if (inflated$bytes_read != n) stop("Invalid DEFLATE stream for ", entries$filename[i])
+  inflated$output
+}
+
+.read_member <- function(path, entries, i, con = NULL) {
+  size <- entries$uncompressed_size[i]
+  bytes <- if (!is.null(con)) .inflate_filing(con, entries, i)
+  if (is.null(bytes)) {
+    input <- unz(path, entries$filename[i], open = "rb")
+    on.exit(close(input))
+    bytes <- readBin(input, "raw", n = size + 1)
+  }
+  if (length(bytes) != size ||
+      digest::digest(bytes, algo = "crc32", serialize = FALSE) != entries$crc[i]) {
+    stop("ZIP integrity check failed for ", entries$filename[i])
+  }
+  bytes
+}
+
 # Check CRCs one member at a time. Only a full read can produce a content
 # digest, computed over sorted pairs of filename and content SHA-256 hashes.
 .content_hash <- function(path, manifest) {
   entries <- manifest$entries
-  crc <- stringr::str_pad(as.character(entries$crc32), 8L, pad = "0")
+  con <- NULL
+  if (manifest$format == "xbrl") {
+    con <- file(path, "rb")
+    on.exit(close(con))
+  }
   sha <- function(x) digest::digest(x, algo = "sha256", serialize = FALSE, raw = TRUE)
   full <- is.null(manifest$schedules)
   indices <- if (full) {
@@ -166,14 +215,7 @@
   }
   parts <- lapply(indices, function(i) {
     name <- entries$filename[i]
-    con <- unz(path, name, open = "rb")
-    on.exit(close(con))
-    size <- entries$uncompressed_size[i]
-    bytes <- readBin(con, "raw", n = size + 1)
-    if (length(bytes) != size ||
-        digest::digest(bytes, algo = "crc32", serialize = FALSE) != crc[i]) {
-      stop("ZIP integrity check failed for ", name)
-    }
+    bytes <- .read_member(path, entries, i, con)
     if (full && manifest$selected[i]) c(sha(charToRaw(enc2utf8(name))), sha(bytes))
   })
   if (full) digest::digest(do.call(c, parts), algo = "sha256", serialize = FALSE)

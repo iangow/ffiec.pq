@@ -1,4 +1,4 @@
-"""Compare R and Python results for local TSV ZIPs or offline fixtures."""
+"""Compare R and Python results for local TSV or XBRL ZIPs and fixtures."""
 
 import subprocess
 import sys
@@ -169,10 +169,14 @@ def main(files):
                 compare_archives(paths, "tsv", selection)
             compare_archives([xbrl_fixture(Path(root))], "xbrl")
         return
+    kind = "tsv"
+    if files and files[0] == "--xbrl":
+        kind = "xbrl"
+        files = files[1:]
     if not files:
-        sys.exit("Usage: compare-r.py --fixture | ZIP [ZIP ...]")
+        sys.exit("Usage: compare-r.py --fixture | [--xbrl] ZIP [ZIP ...]")
     paths = [Path(arg).expanduser().resolve(strict=True) for arg in files]
-    compare_archives(paths, "tsv")
+    compare_archives(paths, kind)
 
 
 if __name__ == "__main__":

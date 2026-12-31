@@ -118,6 +118,15 @@ specific quarters or omit it to process all matching ZIPs.
 results <- ffiec_process(archive = TRUE)
 ```
 
+For TSV data, R reads one schedule at a time, joins its parts by bank
+ID and writes nonmissing values directly to the five typed Parquet files.
+It checks overlapping items across schedules and stops if values conflict.
+For XBRL, R reads one filing at a time using `xml2`. Both converters
+write batches of up to 65,536 rows per Parquet row group. With
+`use_multicore = TRUE`, each worker processes a separate quarter. See the
+[conversion benchmarks](https://github.com/iangow/ffiec.pq/blob/main/data-raw/benchmark-conversion.md)
+for timings and peak memory use in R and Python.
+
 Both `ffiec_process()` and `ffiec_process_xbrls()` stage and validate each
 quarter before replacing files individually. If installation fails, R
 restores the previous files for that quarter. Earlier completed quarters
@@ -159,7 +168,8 @@ comes from a matching ZIP receipt when available.
 
 ## Read Parquet data
 
-Read the resulting Parquet data lazily through DuckDB.
+To query the Parquet files lazily, install the optional `duckdb` package
+with `install.packages("duckdb")`. Conversion itself uses Arrow.
 
 ```{r, eval = FALSE}
 library(DBI)

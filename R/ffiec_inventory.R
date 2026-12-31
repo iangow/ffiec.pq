@@ -83,7 +83,7 @@ cached_ffiec <- function(raw_data_dir = NULL, schema = "ffiec",
   }
   if (!identical(format, "tsv")) stop("Expected 'tsv' or 'xbrl'.")
   if (identical(schedules, "por")) return("por")
-  c(paste0("ffiec_", names(arrow_types)), "ffiec_schedules",
+  c(paste0("ffiec_", names(.value_types)), "ffiec_schedules",
     if (!length(schedules) || "por" %in% schedules) "por")
 }
 

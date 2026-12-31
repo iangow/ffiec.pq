@@ -55,9 +55,9 @@ combine_call_parts <- function(dfs, key = "IDRSSD") {
 #' @keywords internal
 #' @noRd
 read_schedule_all_parts <- function(zipfile, files_tbl, schema, xbrl_to_readr) {
-  dfs <- purrr::map(
-    files_tbl$file,
-    ~ read_call_from_zip(zipfile, .x, schema, xbrl_to_readr)
+  dfs <- purrr::map2(
+    files_tbl$file, files_tbl$cols,
+    ~ read_call_from_zip(zipfile, .x, .y, schema, xbrl_to_readr)
   )
 
   repairs <- ffiec_union_repairs(dfs)
@@ -94,89 +94,6 @@ ffiec_union_repairs <- function(xs) {
 ffiec_set_repairs <- function(x, repairs) {
   attr(x, "repairs") <- unique(as.character(repairs))
   x
-}
-
-# ---- INTERNAL: schedules ----
-
-#' Process schedule files from a bulk zip into Parquet
-#'
-#' Reads selected schedules within a bulk zip, combines multipart schedules by
-#' \code{IDRSSD}, fixes percent-encoded pure item columns, and writes one Parquet
-#' file per schedule-date combination.
-#'
-#' @param zipfile Path to the bulk zip file.
-#' @param inside_files Validated ZIP manifest.
-#' @param schema Arrow schema mapping.
-#' @param xbrl_to_readr XBRL-to-readr type mapping.
-#' @param out_dir Output directory for Parquet files.
-#' @param prefix Prefix to be appended to the beginning of parquet file names.
-#'
-#' @return A tibble with columns \code{schedule}, \code{date_raw}, \code{date},
-#'   \code{parquet}, and \code{n_parts}.
-#' @keywords internal
-#' @noRd
-process_zip_schedules <- function(zipfile, inside_files, schema,
-                                  xbrl_to_readr, out_dir, prefix="") {
-  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-
-  targets <- inside_files |>
-    dplyr::filter(!is.na(.data$schedule)) |>
-    dplyr::mutate(schedule = tolower(.data$schedule)) |>
-    dplyr::arrange(.data$schedule, .data$date_raw, .data$part, .data$file)
-
-  groups <- dplyr::group_split(targets, .data$schedule, .data$date_raw, .keep = TRUE)
-
-  empty_results <- tibble::tibble(
-    type        = character(),
-    kind        = character(),
-    date_raw    = character(),
-    date        = as.Date(character()),
-    parquet     = character(),
-    zipfile     = character(),
-    n_parts     = integer(),
-    repairs     = list(),
-    ok          = logical(),
-    inner_files = list()
-  )
-
-  results <- purrr::map_dfr(groups, function(g) {
-    schedule <- g$schedule[[1]]
-    date_raw <- g$date_raw[[1]]
-    date     <- g$date[[1]]
-
-    # Part counts and contiguity have been checked by .zip_manifest().
-    g <- dplyr::arrange(g, .data$part)
-    n_parts <- nrow(g)
-
-    # Read + combine parts (single group g)
-    df <- read_schedule_all_parts(zipfile, g, schema, xbrl_to_readr)
-    ok <- ffiec_get_ok(df)
-    if (!ok) stop("Unresolved parsing problems in ", schedule, " for ", date)
-    repairs <- ffiec_get_repairs(df)
-
-    out_path <- file.path(out_dir, sprintf("%s%s_%s.parquet", prefix, schedule, date_raw))
-    arrow::write_parquet(df, out_path)
-
-    tibble::tibble(
-      type        = "schedule",
-      kind        = schedule,
-      date_raw    = date_raw,
-      date        = date,
-      parquet     = out_path,
-      zipfile     = basename(zipfile),
-      n_parts     = n_parts,
-      repairs     = list(repairs),
-      ok          = ok,
-      inner_files = list(basename(g$file))
-    )
-  })
-
-  results <- dplyr::bind_rows(empty_results, results)
-
-  list(
-    out_dir = out_dir,
-    files   = results
-  )
 }
 
 # ---- POR helpers ----
@@ -289,34 +206,13 @@ resolve_out_dir <- function(data_dir = NULL, schema = NULL,
   file.path(root, "subsets", paste(schedules, collapse = "+"))
 }
 
-.write_schedules <- function(zipfile, source, stage, parallel_worker) {
-  date_raw <- format(source$day, "%Y%m%d")
-  sched <- process_zip_schedules(
-    zipfile, source$files, ffiec_schema, default_xbrl_to_readr(),
-    out_dir = file.path(stage, "wide")
-  )$files
-
-  db <- DBI::dbConnect(duckdb::duckdb())
-  on.exit(DBI::dbDisconnect(db, shutdown = TRUE))
-  if (parallel_worker) DBI::dbExecute(db, "SET THREADS = 1")
-  for (dtype in names(arrow_types)) {
-    make_long_pq(db, sched$parquet, dtype, stage, date_raw,
-                 prefix = "ffiec_", metadata = source$meta)
-  }
-  make_schedule_pq(sched$parquet, stage, date_raw,
-                   prefix = "ffiec_", metadata = source$meta)
-  # The intermediate wide files disappear with the staging directory.
-  sched$parquet <- paste0("ffiec_schedules_", date_raw, ".parquet")
-  sched
-}
-
-process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive, schedules) {
+process_ffiec_zip <- function(zipfile, out_dir, archive, schedules) {
   source <- .source_info(zipfile, "tsv", schedules)
   stage <- .new_stage(out_dir)
   on.exit(unlink(stage, recursive = TRUE))
   sched <- por <- NULL
   if (any(!is.na(source$files$schedule))) {
-    sched <- .write_schedules(zipfile, source, stage, parallel_worker)
+    sched <- .write_schedules(zipfile, source, stage)
   }
   if (anyNA(source$files$schedule)) {
     por <- process_zip_por(zipfile, source$files, stage, source$meta)
@@ -389,6 +285,9 @@ process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive, schedu
 #'   For subsets the full content hash is included only when recorded in a
 #'   matching download receipt.
 #'
+#'   R reads one schedule at a time, joining all its parts by IDRSSD. It
+#'   writes nonmissing facts directly to the five typed Parquet tables.
+#'   Items shared by multiple schedules are checked for conflicting values.
 #'   Each quarter is staged and checked before replacing its files.
 #'   A failed installation rolls back that quarter. Earlier completed
 #'   quarters remain available. The log names the schedule index or roster.
@@ -411,7 +310,7 @@ ffiec_process <- function(zipfiles = NULL,
   if (is.null(keep_process_data)) keep_process_data <- is.null(zipfiles)
   results <- .map_quarters(
     dirs$zipfiles, process_ffiec_zip, use_multicore, out_dir = out_dir,
-    parallel_worker = isTRUE(use_multicore), archive = archive, schedules = schedules
+    archive = archive, schedules = schedules
   )
   out <- dplyr::bind_rows(lapply(results, "[[", "log"))
   if (isTRUE(create_item_pqs) || isTRUE(keep_process_data)) {

@@ -75,6 +75,9 @@ Selections are case-insensitive and ignore order and duplicates.
   For subsets the full content hash is included only when recorded in a
   matching download receipt.
 
+  R reads one schedule at a time, joining all its parts by IDRSSD. It
+  writes nonmissing facts directly to the five typed Parquet tables.
+  Items shared by multiple schedules are checked for conflicting values.
   Each quarter is staged and checked before replacing its files.
   A failed installation rolls back that quarter. Earlier completed
   quarters remain available. The log names the schedule index or roster.

@@ -226,7 +226,6 @@ test_that("a multi-quarter retry skips finished quarters", {
 
 test_that("XBRL uses a separate cache, receipt and output table", {
   skip_if_not_installed("xml2")
-  skip_if_not_installed("tidyr")
   root <- withr::local_tempdir()
   mock <- local_collector(root)
   xml <- paste0(
