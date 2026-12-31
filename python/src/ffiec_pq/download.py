@@ -38,14 +38,49 @@ def _collector(folder):
         client.session.close()
 
 
+def _call_updated(client):
+    # The collector returns only bytes for in-memory downloads. Its current
+    # implementation keeps the form's product-wide date on the client.
+    stamp = getattr(client, "_call_updated", None)
+    return stamp if type(stamp) is date else None
+
+
 def available_ffiec() -> pl.DataFrame:
-    """List single-period Call Report dates on the FFIEC site, newest first."""
+    """List quarter ends and the shared Call Updated date, newest first."""
     with TemporaryDirectory() as tmp, _collector(Path(tmp)) as (client, fdc):
         periods = client.select_product(fdc.Product.CALL_SINGLE)
-        dates = [p.date.date() for p in periods]
+        dates = [quarter_end(p.date) for p in periods]
+        updated = _call_updated(client)
     if not dates:
         raise ValueError("No FFIEC Call Report dates returned")
-    return pl.DataFrame({"date": dates}).sort("date", descending=True)
+    return (
+        pl.DataFrame({"date": dates})
+        .unique()
+        .sort("date", descending=True)
+        .with_columns(call_updated=pl.lit(updated, dtype=pl.Date))
+    )
+
+
+def _content_digest(z, kind):
+    """Read all members for CRC checks and hash the named data streams.
+
+    Sorting names and hashing uncompressed bytes ignores ZIP timestamps,
+    compression and container order. Each digest has a fixed length.
+    """
+    content = hashlib.sha256()
+    for info in sorted(z.infolist(), key=lambda entry: entry.filename):
+        if info.is_dir():
+            continue
+        with z.open(info) as member:
+            digest = hashlib.file_digest(member, "sha256").digest()
+        name = info.filename
+        if kind == "tsv" and Path(name).name.lower() == "readme.txt":
+            continue
+        if kind == "xbrl" and not name.endswith(".xbrl.xml"):
+            continue
+        content.update(hashlib.sha256(name.encode()).digest())
+        content.update(digest)
+    return content.hexdigest()
 
 
 def _validate(path, period, kind, *, checksum=False):
@@ -59,12 +94,13 @@ def _validate(path, period, kind, *, checksum=False):
                 not n.endswith(f" {period:%m%d%Y}.xbrl.xml") for n in filings
             ):
                 raise ValueError(f"Expected XBRL filings for {period}")
+        if checksum:
+            content = _content_digest(z, kind)
+            stream.seek(0)
+            return hashlib.file_digest(stream, "sha256").hexdigest(), content
         bad = z.testzip()
         if bad:
             raise BadZipFile(f"CRC failure for {bad}")
-        if checksum:
-            stream.seek(0)
-            return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def download_ffiec_file(
@@ -108,7 +144,7 @@ def download_ffiec_file(
         staged = Path(tmp) / path.name
         with response, staged.open("wb") as dest:
             copyfileobj(response, dest)
-        digest = _validate(staged, period, format, checksum=True)
-        receipt = write_receipt(staged, digest)
+        digest, content = _validate(staged, period, format, checksum=True)
+        receipt = write_receipt(staged, digest, content, _call_updated(client))
         install(root, [staged, receipt], archive=archive, zip_digest=digest)
     return path

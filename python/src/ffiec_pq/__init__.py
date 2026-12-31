@@ -11,6 +11,7 @@ from .convert import ffiec_process
 from .download import available_ffiec, download_ffiec_file
 from .inventory import cached_ffiec, check_ffiec, local_ffiec_periods
 from .load import ffiec_check_pq_keys, ffiec_pivot, ffiec_scan_pqs
+from .update import update_ffiec
 from .xbrl import ffiec_process_xbrls
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "ffiec_raw_data_dir",
     "ffiec_scan_pqs",
     "local_ffiec_periods",
+    "update_ffiec",
 ]

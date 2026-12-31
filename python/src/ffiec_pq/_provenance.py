@@ -4,7 +4,7 @@ import hashlib
 import os
 import re
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import cache
 from importlib.metadata import version
 from pathlib import Path
@@ -40,15 +40,18 @@ def sidecar(path):
     return path.with_name(path.name + ".dcf")
 
 
-def write_receipt(path, digest):
+def write_receipt(path, digest, content, call_updated):
     """Write a single DCF record next to a validated, staged download."""
     receipt = sidecar(path)
+    release = f"Call-Updated: {call_updated}\n" if call_updated else ""
     receipt.write_text(
         f"URL: {URL}\n"
         f"File: {path.name}\n"
         f"Size-Bytes: {path.stat().st_size}\n"
         f"SHA256: {digest}\n"
-        f"Downloaded-At-UTC: {utc_now()}\n",
+        f"Content-SHA256: {content}\n"
+        f"Downloaded-At-UTC: {utc_now()}\n"
+        f"{release}",
         encoding="utf-8",
     )
     return receipt
@@ -68,6 +71,13 @@ def valid_digest(value):
     return re.fullmatch("[a-f0-9]{64}", value) is not None
 
 
+def valid_date(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
 def read_receipt(path):
     """Return recorded fields only for a well-formed receipt for this ZIP."""
     try:
@@ -84,6 +94,14 @@ def read_receipt(path):
             or not valid_digest(fields["SHA256"])
             or not re.fullmatch("[1-9][0-9]*", fields["Size-Bytes"])
             or not valid_utc(stamp)
+            or (
+                "Call-Updated" in fields
+                and not valid_date(fields["Call-Updated"])
+            )
+            or (
+                "Content-SHA256" in fields
+                and not valid_digest(fields["Content-SHA256"])
+            )
         ):
             return {}
         return fields
@@ -120,6 +138,10 @@ def open_source(path, period, kind, schedules=None):
         ):
             meta["ffiec_source_url"] = fields["URL"]
             meta["downloaded_at_utc"] = fields["Downloaded-At-UTC"]
+            if "Call-Updated" in fields:
+                meta["ffiec_call_updated"] = fields["Call-Updated"]
+            if "Content-SHA256" in fields:
+                meta["ffiec_content_sha256"] = fields["Content-SHA256"]
         with ZipFile(stream) as z:
             yield z, meta
         after = os.fstat(stream.fileno())

@@ -21,6 +21,7 @@ from ._provenance import (
     read_receipt,
     scope,
     sidecar,
+    valid_date,
     valid_digest,
     valid_utc,
 )
@@ -34,9 +35,11 @@ _CACHE = {
     "zipfile": pl.String,
     "size_bytes": pl.Int64,
     "status": pl.String,
+    "call_updated": pl.Date,
     "downloaded_at_utc": pl.String,
     "recorded_sha256": pl.String,
     "sha256": pl.String,
+    "content_sha256": pl.String,
 }
 _PERIOD = {
     "date": pl.Date,
@@ -48,6 +51,8 @@ _PERIOD = {
     "provenance": pl.String,
     "file": pl.String,
     "sha256": pl.String,
+    "content_sha256": pl.String,
+    "call_updated": pl.Date,
     "downloaded_at_utc": pl.String,
     "converted_at_utc": pl.String,
     "ffiec_pq_version": pl.String,
@@ -58,7 +63,7 @@ def _cached_row(path, period, kind, verify):
     receipt = read_receipt(path)
     recorded = receipt.get("SHA256")
     size = path.stat().st_size
-    digest = None
+    digest = content = None
     if not size:
         status = "empty"
     elif not receipt:
@@ -69,7 +74,7 @@ def _cached_row(path, period, kind, verify):
         status = "recorded"
     if verify and size:
         try:
-            digest = _validate(path, period, kind, checksum=True)
+            digest, content = _validate(path, period, kind, checksum=True)
         except (
             OSError,
             BadZipFile,
@@ -81,7 +86,11 @@ def _cached_row(path, period, kind, verify):
             status = "unreadable"
         else:
             if status == "recorded":
-                status = "verified" if digest == recorded else "mismatch"
+                matches = (
+                    digest == recorded
+                    and receipt.get("Content-SHA256", content) == content
+                )
+                status = "verified" if matches else "mismatch"
     return {
         "date": period,
         "format": kind,
@@ -94,6 +103,12 @@ def _cached_row(path, period, kind, verify):
             if status in ("recorded", "verified")
             else None
         ),
+        "call_updated": (
+            date.fromisoformat(receipt["Call-Updated"])
+            if status in ("recorded", "verified") and "Call-Updated" in receipt
+            else None
+        ),
+        "content_sha256": content,
         "recorded_sha256": recorded,
         "sha256": digest,
     }
@@ -161,6 +176,14 @@ def _provenance(metadata, period, kind, schedules):
         or not valid_utc(first.get("converted_at_utc", ""))
     ):
         return mixed
+    if "ffiec_content_sha256" in first and not valid_digest(
+        first["ffiec_content_sha256"]
+    ):
+        return mixed
+    if "ffiec_call_updated" in first and not valid_date(
+        first["ffiec_call_updated"]
+    ):
+        return mixed
     if kind == "tsv" and not valid_digest(
         first.get("ffiec_schema_sha256", "")
     ):
@@ -179,6 +202,12 @@ def _provenance(metadata, period, kind, schedules):
         "provenance": "consistent",
         "file": source,
         "sha256": first["ffiec_source_sha256"],
+        "content_sha256": first.get("ffiec_content_sha256"),
+        "call_updated": (
+            date.fromisoformat(first["ffiec_call_updated"])
+            if "ffiec_call_updated" in first
+            else None
+        ),
         "downloaded_at_utc": first.get("downloaded_at_utc"),
         "converted_at_utc": first["converted_at_utc"],
         "ffiec_pq_version": first["ffiec_pq_version"],

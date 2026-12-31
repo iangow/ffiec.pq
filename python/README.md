@@ -89,6 +89,78 @@ A valid cached ZIP is reused offline. Use `force=True` to refresh it or
 replace a broken cache entry. The site reports a product-wide update
 date, so cache reuse can miss revisions to individual quarters.
 
+## Update a repository
+
+Start with a preview. Set `RAW_DATA_DIR` and `DATA_DIR` or pass the two
+parents explicitly. Online updates use the optional `download` extra.
+
+```python
+import ffiec_pq as fp
+
+dirs = dict(raw_data_dir="./raw", data_dir="./pq")
+print(fp.update_ffiec(**dirs, dry_run=True))
+```
+
+A dry run reads the FFIEC listing and local files without downloading
+ZIPs or writing to either repository. The result has one row per quarter
+requiring work, newest first. `reason` explains why the quarter was selected.
+`download` and `rebuild` describe the planned actions. A null `rebuild`
+means the decision depends on the contents of a fresh ZIP. An actual run
+returns the actions taken. An empty frame means there was no work.
+
+```python
+updates = fp.update_ffiec(**dirs, quiet=False)
+```
+
+The default update fills gaps across the full listing and rechecks the
+**latest 24 listed quarters** (six years) for revisions. On an empty
+repository the first run can download the entire history. Use `periods`
+to limit both downloads and conversions to specific quarter ends.
+
+[FFIEC regenerates bulk data monthly](https://cdr.ffiec.gov/public/HelpFiles/WelcomeAdditionalInfo.htm)
+to capture amendments. The [bulk form](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx)
+reports one **Call Updated** date for the product. Each ZIP receipt records
+the date observed at download. The updater checks each receipt separately
+so that a run interrupted partway through can resume.
+
+* Inside the window, a newer product date, an unknown date, a missing
+  ZIP or an invalid receipt triggers a download. A current receipt lets
+  the updater check the compressed ZIP hash without decompressing it.
+* Outside the window, complete quarters stay in place. Late amendments
+  can fall outside six years. Use `refresh="all"` for a historical check
+  or `refresh=0` to fill gaps and repair files only. Older gaps use valid
+  local ZIPs when available.
+* A missing, unreadable or inconsistent set of tables triggers a rebuild
+  of the entire selected quarter. Complete legacy tables with unknown
+  provenance get a baseline build when their quarter enters a refresh.
+* For a complete build, matching ZIP hashes or matching hashes of the
+  named, uncompressed data files allow Parquet reuse. A repacked ZIP can
+  therefore replace the cache without rewriting Parquet. Each Parquet
+  footer still describes the actual input used to build that file.
+
+The updater archives replaced ZIPs, receipts and Parquet files by default.
+Pass `archive=False` to opt out. It processes one quarter at a time and
+leaves the aggregate processing log alone. If conversion fails after a
+successful download, retry the same update to reuse the checked ZIP.
+Previously completed quarters remain available.
+
+```python
+# Check two specific quarters, even outside the normal rolling window.
+fp.update_ffiec(**dirs, periods=["2019-03-31", "2019-06-30"], refresh="all")
+
+# Fetch a ZIP regardless of its receipt. Rebuild only if needed.
+fp.update_ffiec(**dirs, periods="2025-12-31", force_download=True)
+
+# Rebuild from the local cache after changing conversion code.
+fp.update_ffiec(**dirs, periods="2025-12-31", offline=True, force_rebuild=True)
+```
+
+`offline=True` discovers quarters from local ZIPs and works without the
+download extra. It repairs incomplete quarters and compares known builds
+with the cached data. Use `force_rebuild=True` to replace complete legacy
+tables or rebuild unchanged data. Use `format="xbrl"` for a separate XBRL
+update or `schedules=["RC", "RI"]` to maintain a TSV subset.
+
 ## Inspect a local repository
 
 These checks work offline with the base package. They leave files unchanged.
@@ -102,13 +174,14 @@ print(fp.ffiec_file_metadata("./pq/ffiec/por_20251231.parquet"))
 ```
 
 `cached_ffiec()` lists ZIPs and their sizes. A new download writes a
-`.zip.dcf` receipt with the filename, form URL, byte count, SHA-256 hash
-and UTC download time. The default inventory reads only names, sizes and
-receipts. Pass `verify=True` to check the ZIP members, dates and CRCs and
-compute `sha256` for each readable ZIP.
+`.zip.dcf` receipt with the filename, form URL, byte count, SHA-256 hashes,
+UTC download time and the product-wide Call Updated date when available.
+The default inventory reads only names, sizes and receipts. Pass
+`verify=True` to check the ZIP members, dates and CRCs and compute
+`sha256` (ZIP) and `content_sha256` (data files) for each readable ZIP.
 
 * `recorded` means the receipt and size match. `verified` also requires the
-  ZIP hash to match `recorded_sha256`.
+  ZIP hash to match `recorded_sha256` and any recorded content hash to match.
 * A manual ZIP without a receipt stays `untracked` even after verification.
   A malformed receipt gives `invalid_receipt`. A size or hash difference
   gives `mismatch`.
@@ -134,15 +207,17 @@ Each new quarterly Parquet footer records the input ZIP name, size and
 SHA-256 hash, quarter, format, table, schedule selection, package version
 and UTC conversion time. TSV files also record the hash of the item
 typing schema. XBRL files record the namespace prefix. Conversion adds
-the download time and URL only when the ZIP matches its receipt. The
-saved processing log lists its sources as JSON under `ffiec_sources`.
+the download time, URL, content hash and Call Updated date when present
+in a matching receipt. The saved processing log lists its sources as JSON
+under `ffiec_sources`.
 The timestamps describe local operations. Inventory makes no claim about
 whether FFIEC has revised the data since download.
 
 ## Keep earlier files
 
-Archiving is off by default. Enable it separately for download and
-conversion, including `ffiec_process_xbrls()` for XBRL.
+Archiving is on by default for `update_ffiec()`. For standalone downloads
+and conversions, enable it explicitly with `archive=True`. This also works
+with `ffiec_process_xbrls()` for XBRL.
 
 ```python
 path = fp.download_ffiec_file(
@@ -177,6 +252,8 @@ checkout, prefix each command with `uv run --locked --extra download`.
 export RAW_DATA_DIR="$PWD/raw"
 export DATA_DIR="$PWD/pq"
 ffiec-pq available --json
+ffiec-pq update --dry-run
+ffiec-pq update --period 2025-12-31
 ffiec-pq download 2025-12-31
 ffiec-pq zips
 ffiec-pq cached --verify
@@ -197,8 +274,15 @@ Complete legacy quarters with unknown provenance pass. Use `--archive`
 on `download` or `convert` to preserve previous files. Use `--all` to
 process every local ZIP of the chosen format.
 
-For XBRL, pass `--format xbrl` to `download`, `zips`, `cached`, `convert`,
-`periods` or `check-period`. To download and convert in Python, use
+`ffiec-pq update` uses the same six-year default as Python. Use
+`--refresh all` for all periods, `--refresh 0` for repairs and gaps,
+or `--refresh N` for the latest N listed quarters. Repeat `--period` to
+limit the work. The window always counts back from the latest listing.
+Use `--no-archive` to disable snapshots, `--force-download` to fetch again
+or `--offline --force-rebuild` to reconvert from the local cache.
+
+For XBRL, pass `--format xbrl` to `update`, `download`, `zips`, `cached`,
+`convert`, `periods` or `check-period`. To download and convert in Python, use
 
 ```python
 xbrl = fp.download_ffiec_file(

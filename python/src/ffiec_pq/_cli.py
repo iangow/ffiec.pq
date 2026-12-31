@@ -20,7 +20,12 @@ from . import (
     ffiec_process,
     ffiec_process_xbrls,
     local_ffiec_periods,
+    update_ffiec,
 )
+
+
+def _refresh(value):
+    return "all" if value == "all" else int(value)
 
 
 def _parser():
@@ -35,6 +40,7 @@ def _parser():
         "check-period": "Check one quarter for missing or unreadable tables",
         "metadata": "Read FFIEC provenance from a Parquet footer",
         "convert": "Convert local ZIPs to Parquet",
+        "update": "Fill gaps and refresh recent quarters",
         "inventory": "List local Parquet files",
         "check": "Check a table's primary key",
     }.items():
@@ -45,6 +51,46 @@ def _parser():
                 "--archive",
                 action="store_true",
                 help="Preserve replaced files",
+            )
+        if name == "update":
+            cmd.add_argument(
+                "--period",
+                action="append",
+                dest="periods",
+                help="Limit work to a quarter end, YYYY-MM-DD (repeatable)",
+            )
+            cmd.add_argument(
+                "--refresh",
+                type=_refresh,
+                default=24,
+                metavar="N|all",
+                help="Latest N quarters (default 24), all, or 0 for gaps",
+            )
+            cmd.add_argument(
+                "--archive",
+                action=argparse.BooleanOptionalAction,
+                default=True,
+                help="Preserve replaced files (default on)",
+            )
+            cmd.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="Preview work without downloading ZIPs or writing files",
+            )
+            cmd.add_argument(
+                "--force-download",
+                action="store_true",
+                help="Fetch every selected ZIP regardless of its receipt",
+            )
+            cmd.add_argument(
+                "--force-rebuild",
+                action="store_true",
+                help="Reconvert every selected quarter even if unchanged",
+            )
+            cmd.add_argument(
+                "--offline",
+                action="store_true",
+                help="Use local ZIPs only, without contacting FFIEC",
             )
         if name == "metadata":
             cmd.add_argument("file", help="Parquet path")
@@ -63,7 +109,7 @@ def _parser():
                 cmd.add_argument(
                     "period", help="Quarter end, YYYY-MM-DD or YYYYMMDD"
                 )
-        if name in ("download", "zips", "convert", "cached"):
+        if name in ("download", "zips", "convert", "cached", "update"):
             cmd.add_argument(
                 "--raw-data-dir", help="Parent of ffiec/ (RAW_DATA_DIR)"
             )
@@ -74,6 +120,7 @@ def _parser():
             "cached",
             "periods",
             "check-period",
+            "update",
         ):
             cmd.add_argument(
                 "--format", choices=["tsv", "xbrl"], default="tsv"
@@ -84,6 +131,7 @@ def _parser():
             "check",
             "periods",
             "check-period",
+            "update",
         ):
             cmd.add_argument("--data-dir", help="Parent of ffiec/ (DATA_DIR)")
             cmd.add_argument(
@@ -124,6 +172,21 @@ def _run(args):
             archive=args.archive,
         )
         return {"zipfile": str(path)}
+    if args.command == "update":
+        return update_ffiec(
+            data_dir=args.data_dir,
+            raw_data_dir=args.raw_data_dir,
+            format=args.format,
+            schedules=args.schedules,
+            periods=args.periods,
+            refresh=args.refresh,
+            archive=args.archive,
+            dry_run=args.dry_run,
+            force_download=args.force_download,
+            force_rebuild=args.force_rebuild,
+            offline=args.offline,
+            quiet=args.json,
+        )
     if args.command == "zips":
         return ffiec_list_zips(args.raw_data_dir, type=args.format)
     if args.command == "metadata":
@@ -187,7 +250,11 @@ def main(argv=None):
     ) as exc:
         parser.error(str(exc))
     if isinstance(result, pl.DataFrame):
-        print(result.write_json() if args.json else result)
+        if args.command == "update" and not args.json:
+            with pl.Config(tbl_rows=-1):
+                print("No updates needed." if result.is_empty() else result)
+        else:
+            print(result.write_json() if args.json else result)
         return 0
     print(json.dumps(result, default=str) if args.json else result)
     if args.command == "check-period":
