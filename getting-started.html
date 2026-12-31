@@ -447,12 +447,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>home <span class="op">=</span> Path.home() <span class="op">/</span> <span class="st">"call-reports"</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>os.environ[<span class="st">"RAW_DATA_DIR"</span>] <span class="op">=</span> <span class="bu">str</span>(home <span class="op">/</span> <span class="st">"raw"</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>os.environ[<span class="st">"DATA_DIR"</span>] <span class="op">=</span> <span class="bu">str</span>(home <span class="op">/</span> <span class="st">"parquet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ffiec_pq <span class="im">as</span> fp</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>fp.configure(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    raw_data_dir<span class="op">=</span><span class="st">"~/call-reports/raw"</span>, data_dir<span class="op">=</span><span class="st">"~/call-reports/parquet"</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fp.doctor())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>For interactive setup, call <a href="./python/configure.html"><code>fp.configure()</code></a> without arguments. It prompts only for missing directories and asks before saving to the current project’s <code>.env</code> file. Keep that file out of Git. With explicit paths, the settings last for this Python session unless you request the save prompt with <code>save=True</code>.</p>
+<p><a href="./python/doctor.html"><code>fp.doctor()</code></a> reports the effective paths and download support offline. Explicit arguments override session settings, followed by the nearest <code>.env</code> and then environment variables. <a href="./python/reset_config.html"><code>fp.reset_config()</code></a> clears the session overrides. The updater creates missing directories when it writes files.</p>
 </div>
 </div>
 </div>

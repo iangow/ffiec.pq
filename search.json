@@ -420,452 +420,165 @@
     "text": "Example using update_ffiec\nimport ffiec_pq as fp\nfp.update_ffiec(periods=[\"2026-09-30\"], dry_run=True)\nSee the guide"
   },
   {
-    "objectID": "python/index.html",
-    "href": "python/index.html",
-    "title": "Python reference",
+    "objectID": "python/local_ffiec_periods.html",
+    "href": "python/local_ffiec_periods.html",
+    "title": "local_ffiec_periods (Python)",
     "section": "",
-    "text": "Import the package with import ffiec_pq as fp."
+    "text": "R equivalent\nInspect quarters with at least one requested file, in date order.\nRead only Parquet footers. Schedules select a separate subset directory. Tables narrow the expected outputs within that directory. A complete set of readable files can still have unknown or inconsistent provenance."
   },
   {
-    "objectID": "python/index.html#configuration",
-    "href": "python/index.html#configuration",
-    "title": "Python reference",
-    "section": "Configuration",
-    "text": "Configuration\n\n\n\nffiec_raw_data_dir\nReturn the configured ZIP parent directory.\n\n\nffiec_data_dir\nReturn the configured Parquet parent directory."
+    "objectID": "python/local_ffiec_periods.html#example-using-local_ffiec_periods",
+    "href": "python/local_ffiec_periods.html#example-using-local_ffiec_periods",
+    "title": "local_ffiec_periods (Python)",
+    "section": "Example using local_ffiec_periods",
+    "text": "Example using local_ffiec_periods\nimport ffiec_pq as fp\nfp.local_ffiec_periods()\nSee the guide"
   },
   {
-    "objectID": "python/index.html#inspecting-the-repository",
-    "href": "python/index.html#inspecting-the-repository",
-    "title": "Python reference",
-    "section": "Inspecting the repository",
-    "text": "Inspecting the repository\n\n\n\ncached_ffiec\nList local ZIPs, sizes and recorded downloads, excluding archives.\n\n\nlocal_ffiec_periods\nInspect quarters with at least one requested file, in date order.\n\n\ncheck_ffiec\nCheck one quarter locally, including a wholly absent quarter.\n\n\nffiec_file_metadata\nRead FFIEC provenance from a Parquet footer, or {} for older files."
-  },
-  {
-    "objectID": "python/index.html#downloads-and-updates",
-    "href": "python/index.html#downloads-and-updates",
-    "title": "Python reference",
-    "section": "Downloads and updates",
-    "text": "Downloads and updates\n\n\n\navailable_ffiec\nList quarter ends and the shared Call Updated date, newest first.\n\n\ndownload_ffiec_file\nFetch a quarter by end date (YYYYMMDD or ISO) or reuse a valid ZIP.\n\n\nupdate_ffiec\nFill gaps and check recent Call Report ZIPs for revisions."
-  },
-  {
-    "objectID": "python/index.html#processing-data",
-    "href": "python/index.html#processing-data",
-    "title": "Python reference",
-    "section": "Processing data",
-    "text": "Processing data\n\n\n\nffiec_process\nConvert local All Schedules ZIPs and return one log row per schedule.\n\n\nffiec_process_xbrls\nConvert local XBRL ZIPs, optionally saving prior files in archive/.\n\n\nffiec_list_zips\nList dated local bulk ZIPs, ordered by reporting date."
-  },
-  {
-    "objectID": "python/index.html#reading-parquet-data",
-    "href": "python/index.html#reading-parquet-data",
-    "title": "Python reference",
-    "section": "Reading Parquet data",
-    "text": "Reading Parquet data\n\n\n\nffiec_scan_pqs\nScan one table across dates, or a named metadata table, with Polars.\n\n\nffiec_list_pqs\nList dated tables, optionally including metadata and processing logs.\n\n\nffiec_pivot\nKeep the requested items and pivot lazily in the specified order.\n\n\nffiec_check_pq_keys\nReturn key diagnostics, with counts of nulls and duplicate groups."
-  },
-  {
-    "objectID": "python/ffiec_raw_data_dir.html",
-    "href": "python/ffiec_raw_data_dir.html",
-    "title": "ffiec_raw_data_dir (Python)",
+    "objectID": "python/ffiec_scan_pqs.html",
+    "href": "python/ffiec_scan_pqs.html",
+    "title": "ffiec_scan_pqs (Python)",
     "section": "",
-    "text": "R equivalent\nReturn the configured ZIP parent directory."
+    "text": "R equivalent\nScan one table across dates, or a named metadata table, with Polars."
   },
   {
-    "objectID": "python/ffiec_raw_data_dir.html#example-using-ffiec_raw_data_dir",
-    "href": "python/ffiec_raw_data_dir.html#example-using-ffiec_raw_data_dir",
-    "title": "ffiec_raw_data_dir (Python)",
-    "section": "Example using ffiec_raw_data_dir",
-    "text": "Example using ffiec_raw_data_dir\nimport ffiec_pq as fp\nfp.ffiec_raw_data_dir()\nSee the guide"
+    "objectID": "python/ffiec_scan_pqs.html#example-using-ffiec_scan_pqs",
+    "href": "python/ffiec_scan_pqs.html#example-using-ffiec_scan_pqs",
+    "title": "ffiec_scan_pqs (Python)",
+    "section": "Example using ffiec_scan_pqs",
+    "text": "Example using ffiec_scan_pqs\nimport ffiec_pq as fp\nfp.ffiec_scan_pqs(\"por\").head().collect()\nSee the guide"
   },
   {
-    "objectID": "python/ffiec_process.html",
-    "href": "python/ffiec_process.html",
-    "title": "ffiec_process (Python)",
+    "objectID": "python/ffiec_process_xbrls.html",
+    "href": "python/ffiec_process_xbrls.html",
+    "title": "ffiec_process_xbrls (Python)",
     "section": "",
-    "text": "R equivalent\nConvert local All Schedules ZIPs and return one log row per schedule.\nExplicit ZIP paths need no raw directory. With no paths, discover all quarters and save the log. Subsets use a separate subdirectory, including when only one schedule is requested. Pass “por” to include the roster. Set archive=True to save replaced files in archive/ before installation."
+    "text": "R equivalent\nConvert local XBRL ZIPs, optionally saving prior files in archive/."
   },
   {
-    "objectID": "python/ffiec_process.html#example-using-ffiec_process",
-    "href": "python/ffiec_process.html#example-using-ffiec_process",
-    "title": "ffiec_process (Python)",
-    "section": "Example using ffiec_process",
-    "text": "Example using ffiec_process\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_zips()\nfp.ffiec_process(files[\"zipfile\"][0], archive=True)\nSee the guide"
+    "objectID": "python/ffiec_process_xbrls.html#example-using-ffiec_process_xbrls",
+    "href": "python/ffiec_process_xbrls.html#example-using-ffiec_process_xbrls",
+    "title": "ffiec_process_xbrls (Python)",
+    "section": "Example using ffiec_process_xbrls",
+    "text": "Example using ffiec_process_xbrls\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_zips(type=\"xbrl\")\nfp.ffiec_process_xbrls(files[\"zipfile\"][0], archive=True)\nSee the guide"
   },
   {
-    "objectID": "python/ffiec_list_zips.html",
-    "href": "python/ffiec_list_zips.html",
-    "title": "ffiec_list_zips (Python)",
+    "objectID": "python/ffiec_pivot.html",
+    "href": "python/ffiec_pivot.html",
+    "title": "ffiec_pivot (Python)",
     "section": "",
-    "text": "R equivalent\nList dated local bulk ZIPs, ordered by reporting date."
+    "text": "R equivalent\nKeep the requested items and pivot lazily in the specified order."
   },
   {
-    "objectID": "python/ffiec_list_zips.html#example-using-ffiec_list_zips",
-    "href": "python/ffiec_list_zips.html#example-using-ffiec_list_zips",
-    "title": "ffiec_list_zips (Python)",
-    "section": "Example using ffiec_list_zips",
-    "text": "Example using ffiec_list_zips\nimport ffiec_pq as fp\nfp.ffiec_list_zips(type=\"tsv\")\nSee the guide"
+    "objectID": "python/ffiec_pivot.html#example-using-ffiec_pivot",
+    "href": "python/ffiec_pivot.html#example-using-ffiec_pivot",
+    "title": "ffiec_pivot (Python)",
+    "section": "Example using ffiec_pivot",
+    "text": "Example using ffiec_pivot\nimport ffiec_pq as fp\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\")\nfp.ffiec_pivot(facts, [\"RCFD2170\", \"RCON2170\"]).head().collect()\nSee the guide"
   },
   {
-    "objectID": "python/ffiec_file_metadata.html",
-    "href": "python/ffiec_file_metadata.html",
-    "title": "ffiec_file_metadata (Python)",
+    "objectID": "python/ffiec_list_pqs.html",
+    "href": "python/ffiec_list_pqs.html",
+    "title": "ffiec_list_pqs (Python)",
     "section": "",
-    "text": "R equivalent\nRead FFIEC provenance from a Parquet footer, or {} for older files."
+    "text": "R equivalent\nList dated tables, optionally including metadata and processing logs."
   },
   {
-    "objectID": "python/ffiec_file_metadata.html#example-using-ffiec_file_metadata",
-    "href": "python/ffiec_file_metadata.html#example-using-ffiec_file_metadata",
-    "title": "ffiec_file_metadata (Python)",
-    "section": "Example using ffiec_file_metadata",
-    "text": "Example using ffiec_file_metadata\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_pqs()\nfp.ffiec_file_metadata(files[\"full_name\"][0])\nSee the guide"
+    "objectID": "python/ffiec_list_pqs.html#example-using-ffiec_list_pqs",
+    "href": "python/ffiec_list_pqs.html#example-using-ffiec_list_pqs",
+    "title": "ffiec_list_pqs (Python)",
+    "section": "Example using ffiec_list_pqs",
+    "text": "Example using ffiec_list_pqs\nimport ffiec_pq as fp\nfp.ffiec_list_pqs(all_files=True)\nSee the guide"
   },
   {
-    "objectID": "python/ffiec_check_pq_keys.html",
-    "href": "python/ffiec_check_pq_keys.html",
-    "title": "ffiec_check_pq_keys (Python)",
+    "objectID": "python/ffiec_data_dir.html",
+    "href": "python/ffiec_data_dir.html",
+    "title": "ffiec_data_dir (Python)",
     "section": "",
-    "text": "R equivalent\nReturn key diagnostics, with counts of nulls and duplicate groups."
+    "text": "R equivalent\nReturn the configured Parquet parent directory."
   },
   {
-    "objectID": "python/ffiec_check_pq_keys.html#example-using-ffiec_check_pq_keys",
-    "href": "python/ffiec_check_pq_keys.html#example-using-ffiec_check_pq_keys",
-    "title": "ffiec_check_pq_keys (Python)",
-    "section": "Example using ffiec_check_pq_keys",
-    "text": "Example using ffiec_check_pq_keys\nimport ffiec_pq as fp\nfp.ffiec_check_pq_keys(\"por\", [\"IDRSSD\", \"date\"])\nSee the guide"
+    "objectID": "python/ffiec_data_dir.html#example-using-ffiec_data_dir",
+    "href": "python/ffiec_data_dir.html#example-using-ffiec_data_dir",
+    "title": "ffiec_data_dir (Python)",
+    "section": "Example using ffiec_data_dir",
+    "text": "Example using ffiec_data_dir\nimport ffiec_pq as fp\nfp.ffiec_data_dir()\nSee the guide"
   },
   {
-    "objectID": "python/check_ffiec.html",
-    "href": "python/check_ffiec.html",
-    "title": "check_ffiec (Python)",
+    "objectID": "python/download_ffiec_file.html",
+    "href": "python/download_ffiec_file.html",
+    "title": "download_ffiec_file (Python)",
     "section": "",
-    "text": "R equivalent\nCheck one quarter locally, including a wholly absent quarter."
+    "text": "R equivalent\nFetch a quarter by end date (YYYYMMDD or ISO) or reuse a valid ZIP.\nA cache hit works offline. Pass force=True to refresh. An invalid cached file raises an error without replacing it. With archive=True, preserve replaced ZIPs and their download receipts in the cache’s archive folder."
   },
   {
-    "objectID": "python/check_ffiec.html#example-using-check_ffiec",
-    "href": "python/check_ffiec.html#example-using-check_ffiec",
-    "title": "check_ffiec (Python)",
-    "section": "Example using check_ffiec",
-    "text": "Example using check_ffiec\nimport ffiec_pq as fp\nfp.check_ffiec(\"2026-09-30\")\nSee the guide"
+    "objectID": "python/download_ffiec_file.html#example-using-download_ffiec_file",
+    "href": "python/download_ffiec_file.html#example-using-download_ffiec_file",
+    "title": "download_ffiec_file (Python)",
+    "section": "Example using download_ffiec_file",
+    "text": "Example using download_ffiec_file\nimport ffiec_pq as fp\nfp.download_ffiec_file(\"2026-09-30\")\nSee the guide"
   },
   {
-    "objectID": "python/available_ffiec.html",
-    "href": "python/available_ffiec.html",
-    "title": "available_ffiec (Python)",
+    "objectID": "python/configure.html",
+    "href": "python/configure.html",
+    "title": "configure (Python)",
     "section": "",
-    "text": "R equivalent\nList quarter ends and the shared Call Updated date, newest first."
+    "text": "Set directory defaults for this session or a project.\nWith no paths, prompt for missing settings only. Explicit function arguments override session settings, the nearest project .env file, then environment variables. The process environment is unchanged."
   },
   {
-    "objectID": "python/available_ffiec.html#example-using-available_ffiec",
-    "href": "python/available_ffiec.html#example-using-available_ffiec",
-    "title": "available_ffiec (Python)",
-    "section": "Example using available_ffiec",
-    "text": "Example using available_ffiec\nimport ffiec_pq as fp\nfp.available_ffiec().head()\nSee the guide"
+    "objectID": "python/configure.html#parameters",
+    "href": "python/configure.html#parameters",
+    "title": "configure (Python)",
+    "section": "Parameters",
+    "text": "Parameters\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ndata_dir\nstr or Path\nParent of the ffiec directory for Parquet files.\nNone\n\n\nraw_data_dir\nstr or Path\nParent of the ffiec directory for ZIP files.\nNone\n\n\nsave\nbool\nOffer to save the settings in the current directory’s .env. Defaults to true for interactive setup and false for supplied paths. Only an explicit yes writes a file. Keep it out of Git.\nNone"
   },
   {
-    "objectID": "getting-started.html",
-    "href": "getting-started.html",
-    "title": "Get started",
+    "objectID": "python/configure.html#returns",
+    "href": "python/configure.html#returns",
+    "title": "configure (Python)",
+    "section": "Returns",
+    "text": "Returns\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npathlib.Path or None\nFile saved, or None for session-only settings or no changes."
+  },
+  {
+    "objectID": "python/configure.html#example-using-configure",
+    "href": "python/configure.html#example-using-configure",
+    "title": "configure (Python)",
+    "section": "Example using configure",
+    "text": "Example using configure\nimport ffiec_pq as fp\nfp.configure(raw_data_dir=\"./raw\", data_dir=\"./pq\")\nSee the guide"
+  },
+  {
+    "objectID": "python/cached_ffiec.html",
+    "href": "python/cached_ffiec.html",
+    "title": "cached_ffiec (Python)",
     "section": "",
-    "text": "The FFIEC bulk download service publishes a ZIP for each quarter. Start with the tab-delimited All Schedules file for 30 September 2026. You can work entirely in either language. Changing a language tab also changes the other tabs on the page."
+    "text": "R equivalent\nList local ZIPs, sizes and recorded downloads, excluding archives.\nBy default only inspect names, sizes and receipts. With verify=True, also check member names and CRCs and compute the actual ZIP SHA-256. Valid manual ZIPs without a receipt stay untracked. Never modifies files."
   },
   {
-    "objectID": "getting-started.html#install",
-    "href": "getting-started.html#install",
-    "title": "Get started",
-    "section": "Install a package",
-    "text": "Install a package\n\nRPython\n\n\nInstall ffiec.pq from GitHub. The example uses DuckDB for queries. For downloads, reticulate runs ffiec-data-collector behind the scenes. In a fresh R session you can ask it to manage the Python environment.\ninstall.packages(c(\"pak\", \"duckdb\", \"tidyr\", \"reticulate\"))\npak::pak(\"iangow/ffiec.pq\")\nreticulate::py_require(\"ffiec-data-collector&gt;=2.0.0rc2,&lt;3\")\nlibrary(ffiec.pq)\nIf you already use a Python environment with the collector, select it with reticulate::use_virtualenv() instead. Local conversion, including an offline update, works in R without Python.\n\n\nUse Python 3.12 or later. Install Git LFS before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run\ngit lfs install\ngit clone https://github.com/iangow/ffiec.pq.git\ncd ffiec.pq/python\npython -m pip install '.[download]'\nThe download extra installs ffiec-data-collector. Omit the extra for offline use. If you use uv, run uv sync --locked --extra download in the same directory and start Python with uv run --locked --extra download python.\nimport ffiec_pq as fp"
+    "objectID": "python/cached_ffiec.html#example-using-cached_ffiec",
+    "href": "python/cached_ffiec.html#example-using-cached_ffiec",
+    "title": "cached_ffiec (Python)",
+    "section": "Example using cached_ffiec",
+    "text": "Example using cached_ffiec\nimport ffiec_pq as fp\nfp.cached_ffiec(verify=True)\nSee the guide"
   },
   {
-    "objectID": "getting-started.html#setup",
-    "href": "getting-started.html#setup",
-    "title": "Get started",
-    "section": "Choose two directories",
-    "text": "Choose two directories\nKeep the original ZIPs and the generated Parquet files separate. Both packages append ffiec/ to each parent directory. Skip this step if you already have RAW_DATA_DIR and DATA_DIR set.\n\nRPython\n\n\nSys.setenv(\n  RAW_DATA_DIR = path.expand(\"~/call-reports/raw\"),\n  DATA_DIR = path.expand(\"~/call-reports/parquet\")\n)\n\n\nimport os\nfrom pathlib import Path\n\nhome = Path.home() / \"call-reports\"\nos.environ[\"RAW_DATA_DIR\"] = str(home / \"raw\")\nos.environ[\"DATA_DIR\"] = str(home / \"parquet\")"
-  },
-  {
-    "objectID": "getting-started.html#one-quarter",
-    "href": "getting-started.html#one-quarter",
-    "title": "Get started",
-    "section": "Build one quarter",
-    "text": "Build one quarter\nPreview the work first. An update with no period filter can download the entire history. The second call fetches the ZIP if needed and writes the quarterly tables. Both languages can reuse the same files.\n\nRPython\n\n\nlibrary(ffiec.pq)\nupdate_ffiec(periods = \"2026-09-30\", dry_run = TRUE)\nupdate_ffiec(periods = \"2026-09-30\")\n\nlibrary(ffiec.pq)\nstatus &lt;- check_ffiec(\"2026-09-30\")\nstatus[c(\"date\", \"n_tables\", \"complete\", \"provenance\")]\n\n\n\nimport ffiec_pq as fp\n\nprint(fp.update_ffiec(periods=[\"2026-09-30\"], dry_run=True))\nfp.update_ffiec(periods=[\"2026-09-30\"])\n\nimport ffiec_pq as fp\n\nstatus = fp.check_ffiec(\"2026-09-30\")\nprint(status[\"n_tables\"], status[\"complete\"], status[\"provenance\"])\n\n\n\n\n\n\n\n\n\ndate\nn_tables\ncomplete\nprovenance\n\n\n\n\n2026-09-30\n7\nTRUE\nconsistent\n\n\n\n\n\nA complete quarter contains the bank roster (por), the item index (ffiec_schedules) and five tables of reported values. A consistent set of footers identifies a single source and conversion for those files. The curation guide explains how the tables fit together."
-  },
-  {
-    "objectID": "getting-started.html#count-reporting-banks",
-    "href": "getting-started.html#count-reporting-banks",
-    "title": "Get started",
-    "section": "Count reporting banks",
-    "text": "Count reporting banks\nThe Panel of Reporters has one row per institution and reporting date. Check that key, then count institutions by form. A scan covers all available quarters, so filter on the reporting date even if you have downloaded just one.\n\nRPython\n\n\n\nlibrary(dplyr)\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nkeys &lt;- ffiec_check_pq_keys(db, \"por\", c(\"IDRSSD\", \"date\"))\nstopifnot(keys$ok)\n\npor &lt;- ffiec_scan_pqs(db, \"por\") |&gt;\n  filter(date == as.Date(\"2026-09-30\"))\nforms &lt;- por |&gt;\n  count(form = financial_institution_filing_type) |&gt;\n  arrange(form) |&gt;\n  collect()\nforms\n\n\n\n\nimport polars as pl\n\nkeys = fp.ffiec_check_pq_keys(\"por\", [\"IDRSSD\", \"date\"])\nassert keys[\"ok\"]\npor = fp.ffiec_scan_pqs(\"por\").filter(pl.col(\"date\") == pl.date(2026, 9, 30))\nforms = (\n    por.group_by(form=\"financial_institution_filing_type\")\n    .len()\n    .sort(\"form\")\n    .collect()\n)\nprint(forms)\n\n\n\n\n\n\n\n\n\nForm\nInstitutions\n\n\n\n\n031\n81\n\n\n041\n930\n\n\n051\n3,257"
-  },
-  {
-    "objectID": "getting-started.html#find-total-assets",
-    "href": "getting-started.html#find-total-assets",
-    "title": "Get started",
-    "section": "Find total assets",
-    "text": "Find total assets\nThe balance sheet is Schedule RC. Its total assets item ends in 2170. For this example I use RCFD2170 when available and otherwise use RCON2170. Adding the two items together would mix reporting scopes. Keep the bank identifier and date together when joining to the roster.\n\nRPython\n\n\n\nitems &lt;- c(\"RCFD2170\", \"RCON2170\")\nassets &lt;- ffiec_scan_pqs(db, \"ffiec_float\") |&gt;\n  filter(date == as.Date(\"2026-09-30\")) |&gt;\n  ffiec_pivot(items = items) |&gt;\n  mutate(assets = coalesce(RCFD2170, RCON2170))\nbanks &lt;- por |&gt;\n  left_join(assets, by = c(\"IDRSSD\", \"date\")) |&gt;\n  select(IDRSSD, bank = financial_institution_name, assets) |&gt;\n  arrange(desc(assets), IDRSSD) |&gt;\n  collect()\nhead(banks, 5)\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nitems = [\"RCFD2170\", \"RCON2170\"]\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\").filter(\n    pl.col(\"date\") == pl.date(2026, 9, 30)\n)\nassets = fp.ffiec_pivot(facts, items).with_columns(assets=pl.coalesce(items))\nbanks = (\n    por.join(assets, on=[\"IDRSSD\", \"date\"], how=\"left\")\n    .select(\"IDRSSD\", bank=\"financial_institution_name\", assets=\"assets\")\n    .sort([\"assets\", \"IDRSSD\"], descending=[True, False], nulls_last=True)\n    .collect()\n)\nprint(banks.head(5))\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nBoth queries found total assets for all 4,268 banks in this extract. FFIEC can revise a quarter, so your results can differ.\nContinue with R and DuckDB or Python and Polars to compare the balance sheets over time. For scheduled updates, see the command line."
-  },
-  {
-    "objectID": "authors.html",
-    "href": "authors.html",
-    "title": "Authors and citation",
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Bank Call Reports in Parquet",
     "section": "",
-    "text": "Ian Gow. Author, maintainer."
+    "text": "Bank data · R and Python\n\n\nFollow US banks from one quarter to the next. Use ffiec.pq in R or ffiec_pq in Python to download Call Reports, build a local Parquet repository and keep it up to date.\nGet started →\n\n\n\nPanel of Reporters\n30 September 2026\n\n\n\nForm\nReporting institutions\n\n\n\n\nFFIEC 031\n81\n\n\nFFIEC 041\n930\n\n\nFFIEC 051\n3,257\n\n\nTotal\n4,268"
   },
   {
-    "objectID": "authors.html#authors",
-    "href": "authors.html#authors",
-    "title": "Authors and citation",
-    "section": "",
-    "text": "Ian Gow. Author, maintainer."
+    "objectID": "index.html#start-with-one-quarter",
+    "href": "index.html#start-with-one-quarter",
+    "title": "Bank Call Reports in Parquet",
+    "section": "Start with one quarter",
+    "text": "Start with one quarter\nAfter setting up your directories, run either example. Both write the same seven quarterly tables. The last line checks the files and their provenance.\n\nRPython\n\n\nlibrary(ffiec.pq)\n\nday &lt;- \"2026-09-30\"\nupdate_ffiec(periods = day)\ncheck_ffiec(day)\n\n\nimport ffiec_pq as fp\n\nday = \"2026-09-30\"\nfp.update_ffiec(periods=[day])\nprint(fp.check_ffiec(day))\n\n\n\nR reference   Python reference   CLI"
   },
   {
-    "objectID": "authors.html#citation",
-    "href": "authors.html#citation",
-    "title": "Authors and citation",
-    "section": "Citation",
-    "text": "Citation\nSource: DESCRIPTION\nGow I (2026). ffiec.pq: Tools for Processing FFIEC Call Report Data. R package version 0.3.5.9000, https://iangow.github.io/ffiec.pq/.\n@Manual{,\n  title = {ffiec.pq: Tools for Processing FFIEC Call Report Data},\n  author = {Ian Gow},\n  year = {2026},\n  note = {R package version 0.3.5.9000},\n  url = {https://iangow.github.io/ffiec.pq/},\n}"
-  },
-  {
-    "objectID": "authors.html#python-package",
-    "href": "authors.html#python-package",
-    "title": "Authors and citation",
-    "section": "Python package",
-    "text": "Python package\nIan D. Gow. ffiec-pq, version 0.1.0. Python reference."
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html",
-    "href": "articles/using-call-reports-python.html",
-    "title": "Using Call Report data with Python",
-    "section": "",
-    "text": "R and DuckDB version\nI start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow Get started to install ffiec-pq with the download extra and set the two parent directories. For the chart also install matplotlib."
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html#prepare-five-quarters",
-    "href": "articles/using-call-reports-python.html#prepare-five-quarters",
-    "title": "Using Call Report data with Python",
-    "section": "Prepare five quarters",
-    "text": "Prepare five quarters\nI need the balance sheet (RC) and the Panel of Reporters (POR). Run this update once. If you have already run the R example using the same directories, the subset is ready to query.\nimport ffiec_pq as fp\n\nquarters = [\n    \"2025-09-30\", \"2025-12-31\", \"2026-03-31\", \"2026-06-30\", \"2026-09-30\"\n]\nfp.update_ffiec(periods=quarters, schedules=[\"RC\", \"POR\"])"
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html#roster",
-    "href": "articles/using-call-reports-python.html#roster",
-    "title": "Using Call Report data with Python",
-    "section": "Open the roster and the facts",
-    "text": "Open the roster and the facts\nI check that the bank and date identify a single roster record. In a fact table I need the item as well. A pivot can silently aggregate multiple rows if I skip that check.\n\nfrom datetime import date\n\nimport ffiec_pq as fp\nimport polars as pl\n\nselected = [\"RC\", \"POR\"]\nbank_key = [\"IDRSSD\", \"date\"]\nfact_key = [*bank_key, \"item\"]\nfor table, keys in [(\"por\", bank_key), (\"ffiec_float\", fact_key)]:\n    check = fp.ffiec_check_pq_keys(table, keys, schedules=selected)\n    assert check[\"ok\"], check\n\nstart = date(2025, 9, 30)\nend = date(2026, 9, 30)\nwindow = pl.col(\"date\").is_between(start, end)\npor = (\n    fp.ffiec_scan_pqs(\"por\", schedules=selected)\n    .filter(window)\n    .select(\n        *bank_key,\n        bank=\"financial_institution_name\",\n        updated=\"last_date_time_submission_updated_on\",\n    )\n)\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\", schedules=selected).filter(window)\n\nBoth scans return Polars LazyFrame objects. I can describe the columns I need and the joins I want before reading the results into memory."
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html#balance",
-    "href": "articles/using-call-reports-python.html#balance",
-    "title": "Using Call Report data with Python",
-    "section": "Do bank balance sheets balance?",
-    "text": "Do bank balance sheets balance?\nAssets (2170) should equal liabilities (2948), equity attributable to the bank (3210) and noncontrolling interests (3000) added together in this sample. I supply the eight item names to ffiec_pivot so that Polars knows the columns in advance. For each amount I use the RCFD value when available, otherwise RCON.\n\ncodes = [\"2170\", \"2948\", \"3210\", \"3000\"]\nitems = [prefix + code for prefix in (\"RCFD\", \"RCON\") for code in codes]\nwide = fp.ffiec_pivot(facts, items).select(\n    *bank_key,\n    assets=pl.coalesce(\"RCFD2170\", \"RCON2170\"),\n    liabilities=pl.coalesce(\"RCFD2948\", \"RCON2948\"),\n    equity=pl.coalesce(\"RCFD3210\", \"RCON3210\"),\n    nci=pl.coalesce(\"RCFD3000\", \"RCON3000\"),\n)\npanel = (\n    por.join(wide, on=bank_key, how=\"left\", validate=\"1:1\")\n    .with_columns(\n        gap=pl.col(\"assets\") - pl.col(\"liabilities\")\n        - pl.col(\"equity\") - pl.col(\"nci\")\n    )\n    .sort(\"date\", \"IDRSSD\")\n    .collect()\n)\n\nThe join keeps every filer. A missing component leaves the gap unknown. The amounts are in thousands of dollars. I count exact matches and also check how many gaps exceed one reporting unit ($1,000).\n\nchecks = (\n    panel.group_by(\"date\")\n    .agg(\n        banks=pl.len(),\n        missing=pl.col(\"gap\").null_count(),\n        exact=(pl.col(\"gap\") == 0).sum(),\n        over_one=(pl.col(\"gap\").abs() &gt; 1).sum(),\n    )\n    .sort(\"date\")\n)\nprint(checks)\n\n\n\n\n\n\nQuarter\nBanks\nMissing\nExact\nGap over $1,000\n\n\n\n\n2025-09-30\n4,435\n0\n4,435\n0\n\n\n2025-12-31\n4,394\n0\n4,394\n0\n\n\n2026-03-31\n4,336\n0\n4,336\n0\n\n\n2026-06-30\n4,297\n0\n4,297\n0\n\n\n2026-09-30\n4,268\n0\n4,268\n0\n\n\n\n\n\nThe comparison gives 21,730 exact matches. To investigate a different quarter, use panel.filter(pl.col(\"gap\").abs() &gt; 1) and look up the underlying items in the schedule index."
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html#updates",
-    "href": "articles/using-call-reports-python.html#updates",
-    "title": "Using Call Report data with Python",
-    "section": "When did the submissions change?",
-    "text": "When did the submissions change?\nI use the timestamp of the last update recorded in the roster. This could be a resubmission. It does not establish when the bank first filed. As the timestamps are stored in UTC, I convert them to New York time before grouping them by month.\n\nmonths = (\n    panel.filter(pl.col(\"date\") == end)\n    .group_by(\n        month=pl.col(\"updated\")\n        .dt.convert_time_zone(\"America/New_York\")\n        .dt.strftime(\"%Y-%m\")\n    )\n    .len(name=\"n\")\n    .sort(\"month\")\n)\nprint(months)\n\n\n\n\n\n\nLast update month\nSeptember 2026 reports\n\n\n\n\n2026-10\n3,935\n\n\n2026-11\n305\n\n\n2026-12\n28\n\n\n\n\n\nEven after the end of a quarter, an update can change a bank’s figures."
-  },
-  {
-    "objectID": "articles/using-call-reports-python.html#assets",
-    "href": "articles/using-call-reports-python.html#assets",
-    "title": "Using Call Report data with Python",
-    "section": "Which banks have the most assets?",
-    "text": "Which banks have the most assets?\nI identify the five largest banks on the last reporting date. The names come from that quarter’s roster. Keeping the same identifiers gives us a consistent group to follow through time.\n\nleaders = (\n    panel.filter((pl.col(\"date\") == end) & pl.col(\"assets\").is_not_null())\n    .sort([\"assets\", \"IDRSSD\"], descending=[True, False])\n    .head(5)\n    .select(\"IDRSSD\", \"bank\", \"assets\")\n)\nprint(leaders)\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nTo compare growth, I divide each observation by that bank’s September 2025 assets and multiply by 100. A value of 105 means assets are five per cent above the starting value.\n\ntrend = (\n    panel.join(leaders, on=\"IDRSSD\", how=\"semi\")\n    .sort(\"IDRSSD\", \"date\")\n    .with_columns(\n        index=100 * pl.col(\"assets\")\n        / pl.col(\"assets\").filter(pl.col(\"date\") == start)\n        .first().over(\"IDRSSD\")\n    )\n)\n\n\nimport matplotlib.pyplot as plt\n\ncolours = [\"#006e65\", \"#b54c25\", \"#4853aa\", \"#ab3676\", \"#6a7414\"]\nfig, ax = plt.subplots(figsize=(8, 4.7))\nax.axhline(100, color=\"0.7\", linewidth=1)\nfor colour, bank in zip(colours, trend.partition_by(\"IDRSSD\"), strict=True):\n    name = bank[\"bank\"][-1].split(\",\")[0]\n    ax.plot(\n        bank[\"date\"], bank[\"index\"], marker=\"o\",\n        color=colour, label=name,\n    )\nticks = trend[\"date\"].unique().sort()\nax.set_xticks(ticks, ticks.dt.strftime(\"%b %Y\"))\nax.set_ylabel(\"Assets (Sep 2025 = 100)\")\nax.spines[[\"top\", \"right\"]].set_visible(False)\nax.legend(loc=\"upper center\", bbox_to_anchor=(0.5, -0.1),\n          ncols=3, frameon=False, fontsize=8)\nfig.tight_layout()\nplt.show()\n\n\n\n\n\n\n\nFigure 1\n\n\n\n\n\nThese are individual banks. Mergers and changes in reporting scope can affect the series. To reproduce a comparison later, retain the source ZIPs and their provenance."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html",
-    "href": "articles/getting-raw-data.html",
-    "title": "Downloads and updates",
-    "section": "",
-    "text": "The FFIEC bulk data site offers a tab-delimited All Schedules ZIP and an XBRL ZIP for each reporting date. Most analyses here use All Schedules. The setup guide covers installation and the two directory settings."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html#sec-raw-data",
-    "href": "articles/getting-raw-data.html#sec-raw-data",
-    "title": "Downloads and updates",
-    "section": "Getting the raw data",
-    "text": "Getting the raw data\nIn R, reticulate calls the Python package ffiec-data-collector. You can run the entire workflow from R without installing ffiec-pq. In Python the download extra provides the same collector.\nIf you want both the ZIP and Parquet files, go straight to one update. To keep just the ZIP, list the reporting dates and download one quarter.\n\nRPython\n\n\nlibrary(ffiec.pq)\nhead(available_ffiec())\npath &lt;- download_ffiec_file(\"2026-09-30\")\n\n\nimport ffiec_pq as fp\n\nprint(fp.available_ffiec().head())\npath = fp.download_ffiec_file(\"2026-09-30\")\n\n\n\nLook for FFIEC CDR Call Bulk All Schedules 09302026.zip in RAW_DATA_DIR/ffiec. The filename uses month, day and year. The adjacent .zip.dcf receipt records the download time, source, file size, hashes and, when available, the FFIEC Call Updated date.\nCalling download_ffiec_file() again reuses a valid ZIP. To request a fresh copy and retain the previous one, set force and archive to true. Direct downloads and conversions default to archiving off. The updater archives replacements by default."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html#updates",
-    "href": "articles/getting-raw-data.html#updates",
-    "title": "Downloads and updates",
-    "section": "Keep a repository current",
-    "text": "Keep a repository current\nI usually preview the work. With no period filter, even a six-year refresh window can trigger a much longer download on an empty machine. The updater fills gaps throughout the history.\n\nRPython\n\n\nupdate_ffiec(dry_run = TRUE)\nupdate_ffiec(periods = \"2026-09-30\", quiet = FALSE)\n\n\nprint(fp.update_ffiec(dry_run=True))\nfp.update_ffiec(periods=[\"2026-09-30\"], quiet=False)\n\n\n\nA preview reads the online listing and local files. It leaves the ZIPs and Parquet files alone. Each row identifies a quarter needing work. A missing value in rebuild means the decision depends on the new ZIP. An empty result means there is no work under the chosen policy.\nFor routine maintenance, omit periods. Within the latest 24 listed quarters the updater checks the product-wide update date against the receipt. A newer or unknown date can prompt another download. Comparing the ZIP and uncompressed contents prevents a change in packaging alone from triggering a rebuild.\n\n\n\n\n\n\n\nSetting\nWhat it does\n\n\n\n\nrefresh = 24\nCheck the latest six years for revisions and fill historical gaps.\n\n\nrefresh = 0\nFill gaps and repair incomplete data.\n\n\nrefresh = \"all\"\nExtend revision checks to the whole history.\n\n\nforce_download\nFetch the selected ZIPs even if the receipts look current.\n\n\nforce_rebuild\nConvert the selected ZIPs even if the tables look current.\n\n\n\nThe FFIEC update date applies to the product as a whole. To investigate a suspected change in an older quarter, restrict periods and force the download. See data version control for what to retain."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html#offline",
-    "href": "articles/getting-raw-data.html#offline",
-    "title": "Downloads and updates",
-    "section": "Use local ZIPs",
-    "text": "Use local ZIPs\nYou can also place ZIPs in the raw directory yourself. Keep their original filenames. With offline enabled the updater works from the local ZIPs and needs no collector. An online-only placeholder in a synced directory must be made available locally first.\n\nRPython\n\n\nlibrary(ffiec.pq)\ncached_ffiec(verify = TRUE)\nupdate_ffiec(periods = \"2026-09-30\", offline = TRUE)\nlocal_ffiec_periods()\n\n\nimport ffiec_pq as fp\n\nprint(fp.cached_ffiec(verify=True))\nfp.update_ffiec(periods=[\"2026-09-30\"], offline=True)\nprint(fp.local_ffiec_periods())\n\n\n\nVerification reads the ZIPs and can take time. Without verify the inventory reads filenames, sizes and receipts. A valid manual download can be untracked because it lacks a receipt. Use an offline forced rebuild to replace older Parquet files with unknown provenance."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html#selection",
-    "href": "articles/getting-raw-data.html#selection",
-    "title": "Downloads and updates",
-    "section": "Select schedules",
-    "text": "Select schedules\nFor a balance sheet analysis I need Schedule RC and the Panel of Reporters (POR). I can use the following code to build the subset used in the R and Python guides.\n\nRPython\n\n\nquarters &lt;- c(\"2025-09-30\", \"2025-12-31\", \"2026-03-31\",\n              \"2026-06-30\", \"2026-09-30\")\nselected &lt;- c(\"RC\", \"POR\")\nupdate_ffiec(periods = quarters, schedules = selected)\nlocal_ffiec_periods(schedules = selected)\n\n\nquarters = [\n    \"2025-09-30\", \"2025-12-31\", \"2026-03-31\", \"2026-06-30\", \"2026-09-30\"\n]\nselected = [\"RC\", \"POR\"]\nfp.update_ffiec(periods=quarters, schedules=selected)\nprint(fp.local_ffiec_periods(schedules=selected))\n\n\n\nThe download still retrieves each complete ZIP. Selection saves local processing and storage by reading only the requested schedules and their parts. The resulting tables live under DATA_DIR/ffiec/subsets/por+rc/. Use the same schedules argument for queries, checks and updates. Order and case do not matter. Omitting it selects full quarters."
-  },
-  {
-    "objectID": "articles/getting-raw-data.html#xbrl",
-    "href": "articles/getting-raw-data.html#xbrl",
-    "title": "Downloads and updates",
-    "section": "XBRL files",
-    "text": "XBRL files\nIf you need the original units, decimals or reported text, each XBRL ZIP contains individual XML filings. Both packages process one filing at a time into a single xbrl_YYYYMMDD.parquet file. Schedule selection applies only to TSV. Install xml2 for XBRL conversion in R.\n\nRPython\n\n\nupdate_ffiec(periods = \"2026-09-30\", format = \"xbrl\")\ncheck_ffiec(\"2026-09-30\", format = \"xbrl\")\n\n\nfp.update_ffiec(periods=[\"2026-09-30\"], format=\"xbrl\")\nprint(fp.check_ffiec(\"2026-09-30\", format=\"xbrl\"))\n\n\n\nTo convert a particular local XBRL ZIP, pass its path to ffiec_process_xbrls in R or in Python."
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html",
-    "href": "articles/call-report-curation-details.html",
-    "title": "Data quality and provenance",
-    "section": "",
-    "text": "In the original note I described an agreement between the person curating a data set and the person using it. Even when I play both roles, I need to know what a row means, how to identify it and which version of the data produced my results."
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html#reading-a-schedule",
-    "href": "articles/call-report-curation-details.html#reading-a-schedule",
-    "title": "Data quality and provenance",
-    "section": "Reading a schedule",
-    "text": "Reading a schedule\nOne All Schedules ZIP holds dozens of tab-delimited files. The first line of a schedule gives the column names and the next line describes them. The packages use an item schema to assign types. Inferring those types from a particular quarter can go wrong when, for example, a field that usually holds text happens to contain only digits.\nThe converters work inside the ZIP. They join multipart schedules on IDRSSD and check for duplicate bank identifiers within each part and conflicting values across parts. Where an item appears on several schedules, identical values give one fact. A conflict stops conversion. This makes the primary key useful across schedules."
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html#sec-repairs",
-    "href": "articles/call-report-curation-details.html#sec-repairs",
-    "title": "Data quality and provenance",
-    "section": "Handling embedded newlines and tabs",
-    "text": "Handling embedded newlines and tabs\nA tab normally separates fields. A newline normally ends a record. Sometimes a bank includes one of these characters in a text response. The schedule files do not consistently protect such responses with quotation marks.\nThe converters use a feature of the affected files to distinguish a line break in a response from the end of a record. Records have a trailing tab. The repair replaces an embedded newline with a space. Surplus tabs are assigned to the last text field. The log’s repairs column describes which corrections were needed.\nTwo examples illustrate the limits of this rule.\n\nDecember 2022, Schedule NARR. Only one text field, TEXT6980, can contain the extra tab. In the original investigation the repaired values agreed with the two banks’ reports.\nJune 2004, Schedule RIE. Several text fields could have contained the tab for bank 490937. Assigning it to the last one can misplace text. Compare the extract from the filed report before relying on those fields.\n\nTo inspect repairs, use the log returned by ffiec_process. If you save the log, a subsequent save replaces it. Incremental updates leave the aggregate log alone.\n\nRPython\n\n\nlog |&gt; tidyr::unnest(repairs) |&gt; dplyr::count(repairs)\n\n\nprint(log.explode(\"repairs\").drop_nulls(\"repairs\").group_by(\"repairs\").len())"
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html#missing",
-    "href": "articles/call-report-curation-details.html#missing",
-    "title": "Data quality and provenance",
-    "section": "Handling missing-value sentinels",
-    "text": "Handling missing-value sentinels\nThe table of reported facts is sparse. An absent row can have more than one explanation.\n\n\n\n\n\n\n\nInput\nTreatment\n\n\n\n\nEmpty field or CONF\nOmit the missing or confidential fact. The long table loses the distinction.\n\n\nLiteral NA in a text field\nKeep the reported characters. A bank may mean “not applicable”.\n\n\n00000000 or 0 in a date field\nTreat as missing. An invalid date can also trigger a logged repair.\n\n\nNumeric zero in an amount field\nRetain the reported zero.\n\n\n\nUse the original ZIP if the distinction between confidential and blank matters. Check the dated schedule index to see whether an item was even present. The dictionaries describe the item, including changes over time."
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html#keys",
-    "href": "articles/call-report-curation-details.html#keys",
-    "title": "Data quality and provenance",
-    "section": "Primary keys",
-    "text": "Primary keys\nTest for both missing values and duplicates. For the full TSV quarter these checks cover all seven quarterly tables. They read the data and can take appreciably longer than inspecting the footers.\n\nRPython\n\n\n\nlibrary(ffiec.pq)\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\ntables &lt;- c(\"por\", \"ffiec_schedules\", \"ffiec_float\", \"ffiec_int\",\n            \"ffiec_str\", \"ffiec_date\", \"ffiec_bool\")\nkeys &lt;- function(table) {\n  switch(table, por = c(\"IDRSSD\", \"date\"),\n         ffiec_schedules = c(\"item\", \"date\"),\n         c(\"IDRSSD\", \"date\", \"item\"))\n}\nvalid &lt;- vapply(tables, function(table) {\n  ffiec_check_pq_keys(db, table, keys(table))$ok\n}, logical(1))\nstopifnot(all(valid))\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nimport ffiec_pq as fp\n\ntables = [\n    \"por\", \"ffiec_schedules\", \"ffiec_float\", \"ffiec_int\",\n    \"ffiec_str\", \"ffiec_date\", \"ffiec_bool\",\n]\nkeys = {\"por\": [\"IDRSSD\", \"date\"], \"ffiec_schedules\": [\"item\", \"date\"]}\nfor table in tables:\n    cols = keys.get(table, [\"IDRSSD\", \"date\", \"item\"])\n    result = fp.ffiec_check_pq_keys(table, cols)\n    assert result[\"ok\"], result\n\n\n\n\n\n\n\n\n\nTable\nKey\nResult\n\n\n\n\npor\nIDRSSD, date\nPass\n\n\nffiec_schedules\nitem, date\nPass\n\n\nffiec_float\nIDRSSD, date, item\nPass\n\n\nffiec_int\nIDRSSD, date, item\nPass\n\n\nffiec_str\nIDRSSD, date, item\nPass\n\n\nffiec_date\nIDRSSD, date, item\nPass\n\n\nffiec_bool\nIDRSSD, date, item\nPass\n\n\n\n\n\nIf a check fails, inspect null_violations and pk_violations before aggregating or pivoting. The XBRL file has a different schema and includes context and unit information. These keys apply to the TSV tables."
-  },
-  {
-    "objectID": "articles/call-report-curation-details.html#versions",
-    "href": "articles/call-report-curation-details.html#versions",
-    "title": "Data quality and provenance",
-    "section": "Data version control",
-    "text": "Data version control\nWelch (2019) makes the case for retaining a private copy of the data behind a result. An FFIEC reporting date alone cannot identify a release. An institution can revise a report after the quarter ends.\nEach quarterly Parquet footer records the source filename, ZIP hash, selection, package version and conversion time. A matching receipt supplies the download time. A full conversion also records a hash of the uncompressed data. A subset can inherit this hash from a matching receipt. The following example reads just the roster footer.\n\nRPython\n\n\n\nfiles &lt;- ffiec_list_pqs()\npath &lt;- files$full_name[files$base_name == \"por_20260930.parquet\"]\nmeta &lt;- ffiec_file_metadata(path)\nmeta[c(\"ffiec_source_file\", \"ffiec_source_sha256\", \"ffiec_schedules\")]\n\n\n\n\nimport polars as pl\n\nfiles = fp.ffiec_list_pqs()\npath = files.filter(pl.col(\"base_name\") == \"por_20260930.parquet\")\nmeta = fp.ffiec_file_metadata(path[\"full_name\"].item())\nprint(meta[\"ffiec_source_file\"], meta[\"ffiec_source_sha256\"])\n\n\n\n\nThe example roster came from FFIEC CDR Call Bulk All Schedules 09302026.zip. Its ZIP hash begins with c47427bfdc14. Use the full hash for comparisons.\nIncremental updates retain replaced ZIPs, receipts and quarterly tables under timestamped archive/ directories by default. Regular scans skip these directories. To reproduce an earlier result, copy the archived ZIP and its matching receipt into a separate raw directory, select a separate output directory and convert with the recorded package version. Retain the analysis code and environment as well. An archive starts when you begin saving versions and cannot recover earlier files that were never kept.\nAn update checks staged files before replacing a quarter. A failed replacement rolls back that quarter. Completed quarters remain available. After an interruption, inspect local_ffiec_periods() and check_ffiec() and rerun the update."
-  },
-  {
-    "objectID": "LICENSE-text.html",
-    "href": "LICENSE-text.html",
-    "title": "License",
-    "section": "",
-    "text": "Copyright (c) 2026 Ian D. Gow\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html",
-    "href": "articles/curate-call-reports.html",
-    "title": "Data curation: the case of Call Reports",
-    "section": "",
-    "text": "Suppose I want to know the total assets of each US bank at the end of each quarter. How much of my time should I spend reading ZIP files, fixing broken rows and figuring out which columns contain numbers? My answer is that I should do that work once and save the result for the next question.\nIn my original note I used Call Reports to illustrate an extension to the data science workflow in Wickham et al. (2023). In Gow (2026) I called the work of importing, tidying and persisting a data set Curate. The person doing the analysis can then start by loading the curated data. Often the same person does both jobs, a few months apart."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html#call-reports",
-    "href": "articles/curate-call-reports.html#call-reports",
-    "title": "Data curation: the case of Call Reports",
-    "section": "Call Reports",
-    "text": "Call Reports\nThe FFIEC Central Data Repository makes Reports of Condition and Income available for most FDIC-insured institutions. These reports describe the filing institution. A bank holding company can own several banks, so a ranking by bank is a different exercise from ranking their parent companies.\nEach quarter’s Panel of Reporters (POR) identifies the filers. A schedule groups related information, such as the balance sheet (RC) or income statement (RI). A schedule can be spread across multiple files. The bank identifier IDRSSD lets us join the parts without depending on row order."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html#sec-raw-data",
-    "href": "articles/curate-call-reports.html#sec-raw-data",
-    "title": "Data curation: the case of Call Reports",
-    "section": "Getting the raw data",
-    "text": "Getting the raw data\nGet started shows how to install either package and use update_ffiec to download and convert a quarter. To separate the two steps, first call download_ffiec_file. If you already have the ZIP, use its original name and leave it compressed."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html#processing-the-data",
-    "href": "articles/curate-call-reports.html#processing-the-data",
-    "title": "Data curation: the case of Call Reports",
-    "section": "Processing the data",
-    "text": "Processing the data\nHere I convert a single local ZIP and inspect the log. I use a temporary output directory so that this exercise leaves an existing repository intact. Each row describes one schedule or the roster. Some schedules use more than one text file.\n\nRPython\n\n\n\nlibrary(ffiec.pq)\nlibrary(dplyr)\n\nzip &lt;- ffiec_list_zips() |&gt;\n  filter(date == as.Date(\"2026-09-30\")) |&gt;\n  pull(zipfile)\nout &lt;- tempfile()\nlog &lt;- ffiec_process(zip, data_dir = out)\nstopifnot(all(log$ok))\nparts &lt;- log |&gt; count(n_parts, name = \"tables\")\nparts\n\n\n\n\nfrom tempfile import TemporaryDirectory\n\nimport ffiec_pq as fp\nimport polars as pl\n\nzips = fp.ffiec_list_zips()\npath = zips.filter(pl.col(\"date\") == pl.date(2026, 9, 30))[\"zipfile\"].item()\nwith TemporaryDirectory() as out:\n    log = fp.ffiec_process(path, data_dir=out)\nassert log[\"ok\"].all()\nparts = log.group_by(\"n_parts\").len(name=\"tables\").sort(\"n_parts\")\nprint(parts)\n\n\n\n\n\n\n\n\n\nFiles per schedule or roster\nSchedules and rosters\n\n\n\n\n1\n33\n\n\n2\n5\n\n\n4\n1\n\n\n\n\n\nThe converters read schedule headers to identify items, join the parts of a schedule and send nonmissing values to a Parquet writer for each data type. Two schedules can report the same item for the same bank. The converters keep one copy when the values agree and stop on a conflict. The log records repairs and names the schedule index or roster.\nFor several quarters R can distribute the work across processes with use_multicore = TRUE. Each worker needs memory for its own quarter. See the conversion benchmarks for timings on a single quarter."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html#tables",
-    "href": "articles/curate-call-reports.html#tables",
-    "title": "Data curation: the case of Call Reports",
-    "section": "What gets stored?",
-    "text": "What gets stored?\nThe following counts come from the Parquet footers for the complete September 2026 quarter. All seven filenames end in _20260930.parquet.\n\n\n\n\n\nTable\nContents\nRows\n\n\n\n\npor\nReporting institutions\n4,268\n\n\nffiec_schedules\nItems and the schedules that contain them\n3,845\n\n\nffiec_float\nAmounts and ratios\n3,075,371\n\n\nffiec_int\nInteger counts and codes\n74,971\n\n\nffiec_str\nText\n30,431\n\n\nffiec_date\nReported dates\n4,278\n\n\nffiec_bool\nTrue or false responses\n66,267\n\n\n\n\n\nEach typed table has four columns. The first three, IDRSSD, date and item, identify a fact. The last, value, has one type throughout the table. Adding an item to a schedule can add rows without changing the columns in the Parquet files.\nThe two undated dictionaries, ffiec_items and ffiec_item_details, provide descriptions and definitions. The dated schedule index answers a different question."
-  },
-  {
-    "objectID": "articles/curate-call-reports.html#items",
-    "href": "articles/curate-call-reports.html#items",
-    "title": "Data curation: the case of Call Reports",
-    "section": "Where is total assets?",
-    "text": "Where is total assets?\nLook up the two item codes in the index for a full quarter. This example reads the files created in Get started.\n\nRPython\n\n\n\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nindex &lt;- ffiec_scan_pqs(db, \"ffiec_schedules\") |&gt;\n  filter(date == as.Date(\"2026-09-30\"),\n         item %in% c(\"RCFD2170\", \"RCON2170\")) |&gt;\n  arrange(item) |&gt;\n  collect()\nindex\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nindex = (\n    fp.ffiec_scan_pqs(\"ffiec_schedules\")\n    .filter(\n        pl.col(\"date\") == pl.date(2026, 9, 30),\n        pl.col(\"item\").is_in([\"RCFD2170\", \"RCON2170\"]),\n    )\n    .sort(\"item\")\n    .collect()\n)\nprint(index)\n\n\n\n\n\n\n\n\n\nItem\nSchedules\n\n\n\n\nRCFD2170\nrc, rcrii\n\n\nRCON2170\nrc, rcrii\n\n\n\n\n\nBoth items appear on RC and RCRII. The index records the presence of a column even if no bank reports a value. To count banks with assets, query ffiec_float. Counting appearances in the schedule index would answer the wrong question.\nNext try the R analysis or the Python analysis. The data quality guide examines the assumptions behind these tables."
-  },
-  {
-    "objectID": "articles/index.html",
-    "href": "articles/index.html",
-    "title": "Guides",
-    "section": "",
-    "text": "Get started with one quarter, then choose a guide. The articles draw on Ian Gow’s original Call Reports note."
-  },
-  {
-    "objectID": "articles/index.html#build-a-repository",
-    "href": "articles/index.html#build-a-repository",
-    "title": "Guides",
-    "section": "Build a repository",
-    "text": "Build a repository\n\nCurating Call Reports follows an item from a schedule in a ZIP to a row in a typed Parquet table.\nDownloads and updates covers the first download, selected schedules, XBRL and the six-year refresh window."
-  },
-  {
-    "objectID": "articles/index.html#work-with-the-data",
-    "href": "articles/index.html#work-with-the-data",
-    "title": "Guides",
-    "section": "Work with the data",
-    "text": "Work with the data\nThe same five quarters, from September 2025 to September 2026, underpin both analyses. Check balance sheets, examine submission timestamps and trace the assets of the five largest banks.\n\nR with DuckDB and dplyr\nPython with Polars"
-  },
-  {
-    "objectID": "articles/index.html#check-the-results",
-    "href": "articles/index.html#check-the-results",
-    "title": "Guides",
-    "section": "Check the results",
-    "text": "Check the results\nData quality and provenance explains how to check keys, interpret repairs and trace a table back to a particular ZIP."
-  },
-  {
-    "objectID": "articles/using-call-reports-r.html",
-    "href": "articles/using-call-reports-r.html",
-    "title": "Using Call Report data with R",
-    "section": "",
-    "text": "Python and Polars version\nI use five quarters of Schedule RC and the Panel of Reporters (POR). Follow Get started to install the package and set the two parent directories. For the chart, install ggplot2. Run the update once to prepare the data."
-  },
-  {
-    "objectID": "articles/using-call-reports-r.html#roster",
-    "href": "articles/using-call-reports-r.html#roster",
-    "title": "Using Call Report data with R",
-    "section": "Open the roster and the facts",
-    "text": "Open the roster and the facts\nThe schedules argument identifies the subset created above. Use it on each scan. DuckDB reads only the columns the query needs. I check for missing and duplicated keys before pivoting, since aggregation during a pivot can conceal duplicate observations.\n\nlibrary(ffiec.pq)\nlibrary(dplyr)\n\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nselected &lt;- c(\"RC\", \"POR\")\nbank_key &lt;- c(\"IDRSSD\", \"date\")\nfact_key &lt;- c(bank_key, \"item\")\nstopifnot(\n  ffiec_check_pq_keys(db, \"por\", bank_key, schedules = selected)$ok,\n  ffiec_check_pq_keys(db, \"ffiec_float\", fact_key, schedules = selected)$ok\n)\n\nstart &lt;- as.Date(\"2025-09-30\")\nend &lt;- as.Date(\"2026-09-30\")\npor &lt;- ffiec_scan_pqs(db, \"por\", schedules = selected) |&gt;\n  filter(between(date, start, end)) |&gt;\n  select(IDRSSD, date, bank = financial_institution_name,\n         updated = last_date_time_submission_updated_on)\nfacts &lt;- ffiec_scan_pqs(db, \"ffiec_float\", schedules = selected) |&gt;\n  filter(between(date, start, end))"
-  },
-  {
-    "objectID": "articles/using-call-reports-r.html#balance",
-    "href": "articles/using-call-reports-r.html#balance",
-    "title": "Using Call Report data with R",
-    "section": "Do bank balance sheets balance?",
-    "text": "Do bank balance sheets balance?\nI want to see whether total assets equal the sum of the reported components on the other side of the balance sheet. The item index gives me the codes to use. I take the RCFD value when available and otherwise use RCON. All amounts here are in thousands of dollars.\n\n\n\nItem ending\nAmount used in the calculation\n\n\n\n\n2170\nTotal assets\n\n\n2948\nLiabilities\n\n\n3210\nEquity attributable to the bank\n\n\n3000\nNoncontrolling interests\n\n\n\n\ncodes &lt;- c(\"2170\", \"2948\", \"3210\", \"3000\")\nitems &lt;- c(paste0(\"RCFD\", codes), paste0(\"RCON\", codes))\nwide &lt;- facts |&gt;\n  ffiec_pivot(items = items) |&gt;\n  transmute(IDRSSD, date,\n            assets = coalesce(RCFD2170, RCON2170),\n            liabilities = coalesce(RCFD2948, RCON2948),\n            equity = coalesce(RCFD3210, RCON3210),\n            nci = coalesce(RCFD3000, RCON3000))\npanel &lt;- por |&gt;\n  left_join(wide, by = bank_key) |&gt;\n  mutate(gap = assets - liabilities - equity - nci) |&gt;\n  arrange(date, IDRSSD) |&gt;\n  collect()\n\nThe left join keeps every filer. A missing component makes the gap unknown. I count these separately before applying the original note’s tolerance of one reporting unit ($1,000).\n\nchecks &lt;- panel |&gt;\n  group_by(date) |&gt;\n  summarise(banks = n(), missing = sum(is.na(gap)),\n            exact = sum(gap == 0, na.rm = TRUE),\n            over_one = sum(abs(gap) &gt; 1, na.rm = TRUE))\nchecks\n\n\n\n\n\n\nQuarter\nBanks\nMissing\nExact\nGap over $1,000\n\n\n\n\n2025-09-30\n4,435\n0\n4,435\n0\n\n\n2025-12-31\n4,394\n0\n4,394\n0\n\n\n2026-03-31\n4,336\n0\n4,336\n0\n\n\n2026-06-30\n4,297\n0\n4,297\n0\n\n\n2026-09-30\n4,268\n0\n4,268\n0\n\n\n\n\n\nIn this extract, 21,730 bank-quarters balance exactly. The result describes these five quarters. To investigate larger differences in another period, start with filter(panel, abs(gap) &gt; 1) and inspect the original items before changing any values."
-  },
-  {
-    "objectID": "articles/using-call-reports-r.html#updates",
-    "href": "articles/using-call-reports-r.html#updates",
-    "title": "Using Call Report data with R",
-    "section": "When did the submissions change?",
-    "text": "When did the submissions change?\nThe field last_date_time_submission_updated_on identifies the last update to a submission. It cannot tell us when a bank first filed. The converter interprets the timestamps as New York time and stores the corresponding instants in UTC. I specify the time zone when assigning a month so the answer is independent of my computer’s time zone.\n\nmonths &lt;- panel |&gt;\n  filter(date == end) |&gt;\n  count(month = format(updated, \"%Y-%m\", tz = \"America/New_York\"))\nmonths\n\n\n\n\n\n\nLast update month\nSeptember 2026 reports\n\n\n\n\n2026-10\n3,935\n\n\n2026-11\n305\n\n\n2026-12\n28\n\n\n\n\n\nThe reporting date and the last update can be months apart. This is one reason to check earlier quarters for revisions."
-  },
-  {
-    "objectID": "articles/using-call-reports-r.html#assets",
-    "href": "articles/using-call-reports-r.html#assets",
-    "title": "Using Call Report data with R",
-    "section": "Which banks have the most assets?",
-    "text": "Which banks have the most assets?\nI rank banks at the end of the sample, then follow those same identifiers back four quarters. Re-ranking each quarter could substitute one bank for another. The names are those on the final roster.\n\nleaders &lt;- panel |&gt;\n  filter(date == end, !is.na(assets)) |&gt;\n  arrange(desc(assets), IDRSSD) |&gt;\n  slice_head(n = 5) |&gt;\n  select(IDRSSD, bank, assets)\nleaders\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nI index each series to 100 in September 2025 so that we can compare growth across banks of different sizes. A value of 105 indicates a five per cent increase.\n\nlibrary(ggplot2)\n\ntrend &lt;- panel |&gt;\n  semi_join(leaders, by = \"IDRSSD\") |&gt;\n  arrange(IDRSSD, date) |&gt;\n  group_by(IDRSSD) |&gt;\n  mutate(index = 100 * assets / assets[date == start]) |&gt;\n  ungroup()\nlabels &lt;- setNames(sub(\",.*\", \"\", leaders$bank), leaders$IDRSSD)\nggplot(trend, aes(date, index, colour = factor(IDRSSD))) +\n  geom_hline(yintercept = 100, colour = \"grey75\") +\n  geom_line(linewidth = 0.9) +\n  geom_point(size = 2) +\n  scale_x_date(breaks = sort(unique(trend$date)), date_labels = \"%b %Y\") +\n  scale_colour_manual(labels = labels, values = c(\n    \"#006e65\", \"#b54c25\", \"#4853aa\", \"#ab3676\", \"#6a7414\"\n  )) +\n  guides(colour = guide_legend(nrow = 2)) +\n  labs(x = NULL, y = \"Assets (Sep 2025 = 100)\", colour = NULL) +\n  theme_minimal() +\n  theme(legend.position = \"bottom\", legend.text = element_text(size = 8))\n\n\n\n\n\n\n\nFigure 1\n\n\n\n\n\n\nDBI::dbDisconnect(db, shutdown = TRUE)\n\nChanges in a bank’s assets can reflect mergers as well as lending or investment decisions. The chart follows legal institutions and makes no adjustment for acquisitions."
+    "objectID": "index.html#explore-the-data",
+    "href": "index.html#explore-the-data",
+    "title": "Bank Call Reports in Parquet",
+    "section": "Explore the data",
+    "text": "Explore the data\nDo bank balance sheets balance?\nCompare reported totals with their components in R.\nWhich banks have the most assets?\nFollow the same five banks over time with Polars.\nHow do I pick up revisions?\nPreview an update and keep the files it replaces.\nWhat does a missing value mean?\nSee how the packages handle confidential or unreported items."
   },
   {
     "objectID": "cli.html",
@@ -875,11 +588,18 @@
     "text": "Install the Python package with the download extra for online work. Run ffiec-pq inside its environment. From the repository’s python/ directory you can prefix each command with uv run --locked --extra download."
   },
   {
+    "objectID": "cli.html#check-the-setup",
+    "href": "cli.html#check-the-setup",
+    "title": "Command line",
+    "section": "Check the setup",
+    "text": "Check the setup\nffiec-pq doctor\nffiec-pq doctor --json\nThis offline check reports the package version, download support, both paths and where they came from. It reads the nearest .env saved by Python setup or the shell environment. Session-only settings in a notebook are private to that Python process. To check whether the data need updating, run ffiec-pq update --dry-run."
+  },
+  {
     "objectID": "cli.html#first-quarter",
     "href": "cli.html#first-quarter",
     "title": "Command line",
     "section": "First quarter",
-    "text": "First quarter\nSet the two parent directories in your shell. The commands below check the plan, download one ZIP if needed, create the tables and test the bank identifier and reporting date together.\nexport RAW_DATA_DIR=\"$HOME/call-reports/raw\"\nexport DATA_DIR=\"$HOME/call-reports/parquet\"\nffiec-pq update --period 2026-09-30 --dry-run\nffiec-pq update --period 2026-09-30\nffiec-pq check-period 2026-09-30\nffiec-pq check por IDRSSD date"
+    "text": "First quarter\nIf you have no project settings, set the two parent directories in your shell. The commands below check the plan, download one ZIP if needed, create the tables and test the bank identifier and reporting date together.\nexport RAW_DATA_DIR=\"$HOME/call-reports/raw\"\nexport DATA_DIR=\"$HOME/call-reports/parquet\"\nffiec-pq update --period 2026-09-30 --dry-run\nffiec-pq update --period 2026-09-30\nffiec-pq check-period 2026-09-30\nffiec-pq check por IDRSSD date"
   },
   {
     "objectID": "cli.html#routine-updates",
@@ -887,6 +607,13 @@
     "title": "Command line",
     "section": "Routine updates",
     "text": "Routine updates\nOmitting --period fills historical gaps and checks the latest 24 quarters for revisions. The first unfiltered run can fetch the entire history. Replacements are archived by default. Use --offline to work from cached ZIPs or --refresh 0 to limit online work to gaps and repairs.\nffiec-pq update --dry-run --json\nffiec-pq update --offline\nffiec-pq periods --json\nRepeat --schedule to select schedules. The same selection identifies the subset for reading and inspection. The following commands work with an existing ZIP.\nffiec-pq update --period 2026-09-30 --offline --schedule RC --schedule POR\nffiec-pq check por IDRSSD date --schedule RC --schedule POR\nEach command accepts --help and --json. The options below come from the installed CLI."
+  },
+  {
+    "objectID": "cli.html#doctor",
+    "href": "cli.html#doctor",
+    "title": "Command line",
+    "section": "doctor",
+    "text": "doctor\nusage: ffiec-pq doctor [-h] [--json]\n\noptions:\n  -h, --help  show this help message and exit\n  --json      Emit JSON"
   },
   {
     "objectID": "cli.html#available",
@@ -966,137 +693,487 @@
     "text": "check\nusage: ffiec-pq check [-h] [--json] [--data-dir DATA_DIR]\n                      [--schedule SCHEDULES]\n                      table cols [cols ...]\n\npositional arguments:\n  table                 Table name, e.g. ffiec_float\n  cols                  Key columns\n\noptions:\n  -h, --help            show this help message and exit\n  --json                Emit JSON\n  --data-dir DATA_DIR   Parent of ffiec/ (DATA_DIR)\n  --schedule SCHEDULES  Select a TSV subset, e.g. RC (repeatable)"
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Bank Call Reports in Parquet",
+    "objectID": "articles/using-call-reports-r.html",
+    "href": "articles/using-call-reports-r.html",
+    "title": "Using Call Report data with R",
     "section": "",
-    "text": "Bank data · R and Python\n\n\nFollow US banks from one quarter to the next. Use ffiec.pq in R or ffiec_pq in Python to download Call Reports, build a local Parquet repository and keep it up to date.\nGet started →\n\n\n\nPanel of Reporters\n30 September 2026\n\n\n\nForm\nReporting institutions\n\n\n\n\nFFIEC 031\n81\n\n\nFFIEC 041\n930\n\n\nFFIEC 051\n3,257\n\n\nTotal\n4,268"
+    "text": "Python and Polars version\nI use five quarters of Schedule RC and the Panel of Reporters (POR). Follow Get started to install the package and set the two parent directories. For the chart, install ggplot2. Run the update once to prepare the data."
   },
   {
-    "objectID": "index.html#start-with-one-quarter",
-    "href": "index.html#start-with-one-quarter",
-    "title": "Bank Call Reports in Parquet",
-    "section": "Start with one quarter",
-    "text": "Start with one quarter\nAfter setting up your directories, run either example. Both write the same seven quarterly tables. The last line checks the files and their provenance.\n\nRPython\n\n\nlibrary(ffiec.pq)\n\nday &lt;- \"2026-09-30\"\nupdate_ffiec(periods = day)\ncheck_ffiec(day)\n\n\nimport ffiec_pq as fp\n\nday = \"2026-09-30\"\nfp.update_ffiec(periods=[day])\nprint(fp.check_ffiec(day))\n\n\n\nR reference   Python reference   CLI"
+    "objectID": "articles/using-call-reports-r.html#roster",
+    "href": "articles/using-call-reports-r.html#roster",
+    "title": "Using Call Report data with R",
+    "section": "Open the roster and the facts",
+    "text": "Open the roster and the facts\nThe schedules argument identifies the subset created above. Use it on each scan. DuckDB reads only the columns the query needs. I check for missing and duplicated keys before pivoting, since aggregation during a pivot can conceal duplicate observations.\n\nlibrary(ffiec.pq)\nlibrary(dplyr)\n\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nselected &lt;- c(\"RC\", \"POR\")\nbank_key &lt;- c(\"IDRSSD\", \"date\")\nfact_key &lt;- c(bank_key, \"item\")\nstopifnot(\n  ffiec_check_pq_keys(db, \"por\", bank_key, schedules = selected)$ok,\n  ffiec_check_pq_keys(db, \"ffiec_float\", fact_key, schedules = selected)$ok\n)\n\nstart &lt;- as.Date(\"2025-09-30\")\nend &lt;- as.Date(\"2026-09-30\")\npor &lt;- ffiec_scan_pqs(db, \"por\", schedules = selected) |&gt;\n  filter(between(date, start, end)) |&gt;\n  select(IDRSSD, date, bank = financial_institution_name,\n         updated = last_date_time_submission_updated_on)\nfacts &lt;- ffiec_scan_pqs(db, \"ffiec_float\", schedules = selected) |&gt;\n  filter(between(date, start, end))"
   },
   {
-    "objectID": "index.html#explore-the-data",
-    "href": "index.html#explore-the-data",
-    "title": "Bank Call Reports in Parquet",
-    "section": "Explore the data",
-    "text": "Explore the data\nDo bank balance sheets balance?\nCompare reported totals with their components in R.\nWhich banks have the most assets?\nFollow the same five banks over time with Polars.\nHow do I pick up revisions?\nPreview an update and keep the files it replaces.\nWhat does a missing value mean?\nSee how the packages handle confidential or unreported items."
+    "objectID": "articles/using-call-reports-r.html#balance",
+    "href": "articles/using-call-reports-r.html#balance",
+    "title": "Using Call Report data with R",
+    "section": "Do bank balance sheets balance?",
+    "text": "Do bank balance sheets balance?\nI want to see whether total assets equal the sum of the reported components on the other side of the balance sheet. The item index gives me the codes to use. I take the RCFD value when available and otherwise use RCON. All amounts here are in thousands of dollars.\n\n\n\nItem ending\nAmount used in the calculation\n\n\n\n\n2170\nTotal assets\n\n\n2948\nLiabilities\n\n\n3210\nEquity attributable to the bank\n\n\n3000\nNoncontrolling interests\n\n\n\n\ncodes &lt;- c(\"2170\", \"2948\", \"3210\", \"3000\")\nitems &lt;- c(paste0(\"RCFD\", codes), paste0(\"RCON\", codes))\nwide &lt;- facts |&gt;\n  ffiec_pivot(items = items) |&gt;\n  transmute(IDRSSD, date,\n            assets = coalesce(RCFD2170, RCON2170),\n            liabilities = coalesce(RCFD2948, RCON2948),\n            equity = coalesce(RCFD3210, RCON3210),\n            nci = coalesce(RCFD3000, RCON3000))\npanel &lt;- por |&gt;\n  left_join(wide, by = bank_key) |&gt;\n  mutate(gap = assets - liabilities - equity - nci) |&gt;\n  arrange(date, IDRSSD) |&gt;\n  collect()\n\nThe left join keeps every filer. A missing component makes the gap unknown. I count these separately before applying the original note’s tolerance of one reporting unit ($1,000).\n\nchecks &lt;- panel |&gt;\n  group_by(date) |&gt;\n  summarise(banks = n(), missing = sum(is.na(gap)),\n            exact = sum(gap == 0, na.rm = TRUE),\n            over_one = sum(abs(gap) &gt; 1, na.rm = TRUE))\nchecks\n\n\n\n\n\n\nQuarter\nBanks\nMissing\nExact\nGap over $1,000\n\n\n\n\n2025-09-30\n4,435\n0\n4,435\n0\n\n\n2025-12-31\n4,394\n0\n4,394\n0\n\n\n2026-03-31\n4,336\n0\n4,336\n0\n\n\n2026-06-30\n4,297\n0\n4,297\n0\n\n\n2026-09-30\n4,268\n0\n4,268\n0\n\n\n\n\n\nIn this extract, 21,730 bank-quarters balance exactly. The result describes these five quarters. To investigate larger differences in another period, start with filter(panel, abs(gap) &gt; 1) and inspect the original items before changing any values."
   },
   {
-    "objectID": "python/cached_ffiec.html",
-    "href": "python/cached_ffiec.html",
-    "title": "cached_ffiec (Python)",
+    "objectID": "articles/using-call-reports-r.html#updates",
+    "href": "articles/using-call-reports-r.html#updates",
+    "title": "Using Call Report data with R",
+    "section": "When did the submissions change?",
+    "text": "When did the submissions change?\nThe field last_date_time_submission_updated_on identifies the last update to a submission. It cannot tell us when a bank first filed. The converter interprets the timestamps as New York time and stores the corresponding instants in UTC. I specify the time zone when assigning a month so the answer is independent of my computer’s time zone.\n\nmonths &lt;- panel |&gt;\n  filter(date == end) |&gt;\n  count(month = format(updated, \"%Y-%m\", tz = \"America/New_York\"))\nmonths\n\n\n\n\n\n\nLast update month\nSeptember 2026 reports\n\n\n\n\n2026-10\n3,935\n\n\n2026-11\n305\n\n\n2026-12\n28\n\n\n\n\n\nThe reporting date and the last update can be months apart. This is one reason to check earlier quarters for revisions."
+  },
+  {
+    "objectID": "articles/using-call-reports-r.html#assets",
+    "href": "articles/using-call-reports-r.html#assets",
+    "title": "Using Call Report data with R",
+    "section": "Which banks have the most assets?",
+    "text": "Which banks have the most assets?\nI rank banks at the end of the sample, then follow those same identifiers back four quarters. Re-ranking each quarter could substitute one bank for another. The names are those on the final roster.\n\nleaders &lt;- panel |&gt;\n  filter(date == end, !is.na(assets)) |&gt;\n  arrange(desc(assets), IDRSSD) |&gt;\n  slice_head(n = 5) |&gt;\n  select(IDRSSD, bank, assets)\nleaders\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nI index each series to 100 in September 2025 so that we can compare growth across banks of different sizes. A value of 105 indicates a five per cent increase.\n\nlibrary(ggplot2)\n\ntrend &lt;- panel |&gt;\n  semi_join(leaders, by = \"IDRSSD\") |&gt;\n  arrange(IDRSSD, date) |&gt;\n  group_by(IDRSSD) |&gt;\n  mutate(index = 100 * assets / assets[date == start]) |&gt;\n  ungroup()\nlabels &lt;- setNames(sub(\",.*\", \"\", leaders$bank), leaders$IDRSSD)\nggplot(trend, aes(date, index, colour = factor(IDRSSD))) +\n  geom_hline(yintercept = 100, colour = \"grey75\") +\n  geom_line(linewidth = 0.9) +\n  geom_point(size = 2) +\n  scale_x_date(breaks = sort(unique(trend$date)), date_labels = \"%b %Y\") +\n  scale_colour_manual(labels = labels, values = c(\n    \"#006e65\", \"#b54c25\", \"#4853aa\", \"#ab3676\", \"#6a7414\"\n  )) +\n  guides(colour = guide_legend(nrow = 2)) +\n  labs(x = NULL, y = \"Assets (Sep 2025 = 100)\", colour = NULL) +\n  theme_minimal() +\n  theme(legend.position = \"bottom\", legend.text = element_text(size = 8))\n\n\n\n\n\n\n\nFigure 1\n\n\n\n\n\n\nDBI::dbDisconnect(db, shutdown = TRUE)\n\nChanges in a bank’s assets can reflect mergers as well as lending or investment decisions. The chart follows legal institutions and makes no adjustment for acquisitions."
+  },
+  {
+    "objectID": "articles/index.html",
+    "href": "articles/index.html",
+    "title": "Guides",
     "section": "",
-    "text": "R equivalent\nList local ZIPs, sizes and recorded downloads, excluding archives.\nBy default only inspect names, sizes and receipts. With verify=True, also check member names and CRCs and compute the actual ZIP SHA-256. Valid manual ZIPs without a receipt stay untracked. Never modifies files."
+    "text": "Get started with one quarter, then choose a guide. The articles draw on Ian Gow’s original Call Reports note."
   },
   {
-    "objectID": "python/cached_ffiec.html#example-using-cached_ffiec",
-    "href": "python/cached_ffiec.html#example-using-cached_ffiec",
-    "title": "cached_ffiec (Python)",
-    "section": "Example using cached_ffiec",
-    "text": "Example using cached_ffiec\nimport ffiec_pq as fp\nfp.cached_ffiec(verify=True)\nSee the guide"
+    "objectID": "articles/index.html#build-a-repository",
+    "href": "articles/index.html#build-a-repository",
+    "title": "Guides",
+    "section": "Build a repository",
+    "text": "Build a repository\n\nCurating Call Reports follows an item from a schedule in a ZIP to a row in a typed Parquet table.\nDownloads and updates covers the first download, selected schedules, XBRL and the six-year refresh window."
   },
   {
-    "objectID": "python/download_ffiec_file.html",
-    "href": "python/download_ffiec_file.html",
-    "title": "download_ffiec_file (Python)",
+    "objectID": "articles/index.html#work-with-the-data",
+    "href": "articles/index.html#work-with-the-data",
+    "title": "Guides",
+    "section": "Work with the data",
+    "text": "Work with the data\nThe same five quarters, from September 2025 to September 2026, underpin both analyses. Check balance sheets, examine submission timestamps and trace the assets of the five largest banks.\n\nR with DuckDB and dplyr\nPython with Polars"
+  },
+  {
+    "objectID": "articles/index.html#check-the-results",
+    "href": "articles/index.html#check-the-results",
+    "title": "Guides",
+    "section": "Check the results",
+    "text": "Check the results\nData quality and provenance explains how to check keys, interpret repairs and trace a table back to a particular ZIP."
+  },
+  {
+    "objectID": "articles/curate-call-reports.html",
+    "href": "articles/curate-call-reports.html",
+    "title": "Data curation: the case of Call Reports",
     "section": "",
-    "text": "R equivalent\nFetch a quarter by end date (YYYYMMDD or ISO) or reuse a valid ZIP.\nA cache hit works offline. Pass force=True to refresh. An invalid cached file raises an error without replacing it. With archive=True, preserve replaced ZIPs and their download receipts in the cache’s archive folder."
+    "text": "Suppose I want to know the total assets of each US bank at the end of each quarter. How much of my time should I spend reading ZIP files, fixing broken rows and figuring out which columns contain numbers? My answer is that I should do that work once and save the result for the next question.\nIn my original note I used Call Reports to illustrate an extension to the data science workflow in Wickham et al. (2023). In Gow (2026) I called the work of importing, tidying and persisting a data set Curate. The person doing the analysis can then start by loading the curated data. Often the same person does both jobs, a few months apart."
   },
   {
-    "objectID": "python/download_ffiec_file.html#example-using-download_ffiec_file",
-    "href": "python/download_ffiec_file.html#example-using-download_ffiec_file",
-    "title": "download_ffiec_file (Python)",
-    "section": "Example using download_ffiec_file",
-    "text": "Example using download_ffiec_file\nimport ffiec_pq as fp\nfp.download_ffiec_file(\"2026-09-30\")\nSee the guide"
+    "objectID": "articles/curate-call-reports.html#call-reports",
+    "href": "articles/curate-call-reports.html#call-reports",
+    "title": "Data curation: the case of Call Reports",
+    "section": "Call Reports",
+    "text": "Call Reports\nThe FFIEC Central Data Repository makes Reports of Condition and Income available for most FDIC-insured institutions. These reports describe the filing institution. A bank holding company can own several banks, so a ranking by bank is a different exercise from ranking their parent companies.\nEach quarter’s Panel of Reporters (POR) identifies the filers. A schedule groups related information, such as the balance sheet (RC) or income statement (RI). A schedule can be spread across multiple files. The bank identifier IDRSSD lets us join the parts without depending on row order."
   },
   {
-    "objectID": "python/ffiec_data_dir.html",
-    "href": "python/ffiec_data_dir.html",
-    "title": "ffiec_data_dir (Python)",
+    "objectID": "articles/curate-call-reports.html#sec-raw-data",
+    "href": "articles/curate-call-reports.html#sec-raw-data",
+    "title": "Data curation: the case of Call Reports",
+    "section": "Getting the raw data",
+    "text": "Getting the raw data\nGet started shows how to install either package and use update_ffiec to download and convert a quarter. To separate the two steps, first call download_ffiec_file. If you already have the ZIP, use its original name and leave it compressed."
+  },
+  {
+    "objectID": "articles/curate-call-reports.html#processing-the-data",
+    "href": "articles/curate-call-reports.html#processing-the-data",
+    "title": "Data curation: the case of Call Reports",
+    "section": "Processing the data",
+    "text": "Processing the data\nHere I convert a single local ZIP and inspect the log. I use a temporary output directory so that this exercise leaves an existing repository intact. Each row describes one schedule or the roster. Some schedules use more than one text file.\n\nRPython\n\n\n\nlibrary(ffiec.pq)\nlibrary(dplyr)\n\nzip &lt;- ffiec_list_zips() |&gt;\n  filter(date == as.Date(\"2026-09-30\")) |&gt;\n  pull(zipfile)\nout &lt;- tempfile()\nlog &lt;- ffiec_process(zip, data_dir = out)\nstopifnot(all(log$ok))\nparts &lt;- log |&gt; count(n_parts, name = \"tables\")\nparts\n\n\n\n\nfrom tempfile import TemporaryDirectory\n\nimport ffiec_pq as fp\nimport polars as pl\n\nzips = fp.ffiec_list_zips()\npath = zips.filter(pl.col(\"date\") == pl.date(2026, 9, 30))[\"zipfile\"].item()\nwith TemporaryDirectory() as out:\n    log = fp.ffiec_process(path, data_dir=out)\nassert log[\"ok\"].all()\nparts = log.group_by(\"n_parts\").len(name=\"tables\").sort(\"n_parts\")\nprint(parts)\n\n\n\n\n\n\n\n\n\nFiles per schedule or roster\nSchedules and rosters\n\n\n\n\n1\n33\n\n\n2\n5\n\n\n4\n1\n\n\n\n\n\nThe converters read schedule headers to identify items, join the parts of a schedule and send nonmissing values to a Parquet writer for each data type. Two schedules can report the same item for the same bank. The converters keep one copy when the values agree and stop on a conflict. The log records repairs and names the schedule index or roster.\nFor several quarters R can distribute the work across processes with use_multicore = TRUE. Each worker needs memory for its own quarter. See the conversion benchmarks for timings on a single quarter."
+  },
+  {
+    "objectID": "articles/curate-call-reports.html#tables",
+    "href": "articles/curate-call-reports.html#tables",
+    "title": "Data curation: the case of Call Reports",
+    "section": "What gets stored?",
+    "text": "What gets stored?\nThe following counts come from the Parquet footers for the complete September 2026 quarter. All seven filenames end in _20260930.parquet.\n\n\n\n\n\nTable\nContents\nRows\n\n\n\n\npor\nReporting institutions\n4,268\n\n\nffiec_schedules\nItems and the schedules that contain them\n3,845\n\n\nffiec_float\nAmounts and ratios\n3,075,371\n\n\nffiec_int\nInteger counts and codes\n74,971\n\n\nffiec_str\nText\n30,431\n\n\nffiec_date\nReported dates\n4,278\n\n\nffiec_bool\nTrue or false responses\n66,267\n\n\n\n\n\nEach typed table has four columns. The first three, IDRSSD, date and item, identify a fact. The last, value, has one type throughout the table. Adding an item to a schedule can add rows without changing the columns in the Parquet files.\nThe two undated dictionaries, ffiec_items and ffiec_item_details, provide descriptions and definitions. The dated schedule index answers a different question."
+  },
+  {
+    "objectID": "articles/curate-call-reports.html#items",
+    "href": "articles/curate-call-reports.html#items",
+    "title": "Data curation: the case of Call Reports",
+    "section": "Where is total assets?",
+    "text": "Where is total assets?\nLook up the two item codes in the index for a full quarter. This example reads the files created in Get started.\n\nRPython\n\n\n\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nindex &lt;- ffiec_scan_pqs(db, \"ffiec_schedules\") |&gt;\n  filter(date == as.Date(\"2026-09-30\"),\n         item %in% c(\"RCFD2170\", \"RCON2170\")) |&gt;\n  arrange(item) |&gt;\n  collect()\nindex\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nindex = (\n    fp.ffiec_scan_pqs(\"ffiec_schedules\")\n    .filter(\n        pl.col(\"date\") == pl.date(2026, 9, 30),\n        pl.col(\"item\").is_in([\"RCFD2170\", \"RCON2170\"]),\n    )\n    .sort(\"item\")\n    .collect()\n)\nprint(index)\n\n\n\n\n\n\n\n\n\nItem\nSchedules\n\n\n\n\nRCFD2170\nrc, rcrii\n\n\nRCON2170\nrc, rcrii\n\n\n\n\n\nBoth items appear on RC and RCRII. The index records the presence of a column even if no bank reports a value. To count banks with assets, query ffiec_float. Counting appearances in the schedule index would answer the wrong question.\nNext try the R analysis or the Python analysis. The data quality guide examines the assumptions behind these tables."
+  },
+  {
+    "objectID": "LICENSE-text.html",
+    "href": "LICENSE-text.html",
+    "title": "License",
     "section": "",
-    "text": "R equivalent\nReturn the configured Parquet parent directory."
+    "text": "Copyright (c) 2026 Ian D. Gow\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
   },
   {
-    "objectID": "python/ffiec_data_dir.html#example-using-ffiec_data_dir",
-    "href": "python/ffiec_data_dir.html#example-using-ffiec_data_dir",
-    "title": "ffiec_data_dir (Python)",
-    "section": "Example using ffiec_data_dir",
-    "text": "Example using ffiec_data_dir\nimport ffiec_pq as fp\nfp.ffiec_data_dir()\nSee the guide"
-  },
-  {
-    "objectID": "python/ffiec_list_pqs.html",
-    "href": "python/ffiec_list_pqs.html",
-    "title": "ffiec_list_pqs (Python)",
+    "objectID": "articles/call-report-curation-details.html",
+    "href": "articles/call-report-curation-details.html",
+    "title": "Data quality and provenance",
     "section": "",
-    "text": "R equivalent\nList dated tables, optionally including metadata and processing logs."
+    "text": "In the original note I described an agreement between the person curating a data set and the person using it. Even when I play both roles, I need to know what a row means, how to identify it and which version of the data produced my results."
   },
   {
-    "objectID": "python/ffiec_list_pqs.html#example-using-ffiec_list_pqs",
-    "href": "python/ffiec_list_pqs.html#example-using-ffiec_list_pqs",
-    "title": "ffiec_list_pqs (Python)",
-    "section": "Example using ffiec_list_pqs",
-    "text": "Example using ffiec_list_pqs\nimport ffiec_pq as fp\nfp.ffiec_list_pqs(all_files=True)\nSee the guide"
+    "objectID": "articles/call-report-curation-details.html#reading-a-schedule",
+    "href": "articles/call-report-curation-details.html#reading-a-schedule",
+    "title": "Data quality and provenance",
+    "section": "Reading a schedule",
+    "text": "Reading a schedule\nOne All Schedules ZIP holds dozens of tab-delimited files. The first line of a schedule gives the column names and the next line describes them. The packages use an item schema to assign types. Inferring those types from a particular quarter can go wrong when, for example, a field that usually holds text happens to contain only digits.\nThe converters work inside the ZIP. They join multipart schedules on IDRSSD and check for duplicate bank identifiers within each part and conflicting values across parts. Where an item appears on several schedules, identical values give one fact. A conflict stops conversion. This makes the primary key useful across schedules."
   },
   {
-    "objectID": "python/ffiec_pivot.html",
-    "href": "python/ffiec_pivot.html",
-    "title": "ffiec_pivot (Python)",
+    "objectID": "articles/call-report-curation-details.html#sec-repairs",
+    "href": "articles/call-report-curation-details.html#sec-repairs",
+    "title": "Data quality and provenance",
+    "section": "Handling embedded newlines and tabs",
+    "text": "Handling embedded newlines and tabs\nA tab normally separates fields. A newline normally ends a record. Sometimes a bank includes one of these characters in a text response. The schedule files do not consistently protect such responses with quotation marks.\nThe converters use a feature of the affected files to distinguish a line break in a response from the end of a record. Records have a trailing tab. The repair replaces an embedded newline with a space. Surplus tabs are assigned to the last text field. The log’s repairs column describes which corrections were needed.\nTwo examples illustrate the limits of this rule.\n\nDecember 2022, Schedule NARR. Only one text field, TEXT6980, can contain the extra tab. In the original investigation the repaired values agreed with the two banks’ reports.\nJune 2004, Schedule RIE. Several text fields could have contained the tab for bank 490937. Assigning it to the last one can misplace text. Compare the extract from the filed report before relying on those fields.\n\nTo inspect repairs, use the log returned by ffiec_process. If you save the log, a subsequent save replaces it. Incremental updates leave the aggregate log alone.\n\nRPython\n\n\nlog |&gt; tidyr::unnest(repairs) |&gt; dplyr::count(repairs)\n\n\nprint(log.explode(\"repairs\").drop_nulls(\"repairs\").group_by(\"repairs\").len())"
+  },
+  {
+    "objectID": "articles/call-report-curation-details.html#missing",
+    "href": "articles/call-report-curation-details.html#missing",
+    "title": "Data quality and provenance",
+    "section": "Handling missing-value sentinels",
+    "text": "Handling missing-value sentinels\nThe table of reported facts is sparse. An absent row can have more than one explanation.\n\n\n\n\n\n\n\nInput\nTreatment\n\n\n\n\nEmpty field or CONF\nOmit the missing or confidential fact. The long table loses the distinction.\n\n\nLiteral NA in a text field\nKeep the reported characters. A bank may mean “not applicable”.\n\n\n00000000 or 0 in a date field\nTreat as missing. An invalid date can also trigger a logged repair.\n\n\nNumeric zero in an amount field\nRetain the reported zero.\n\n\n\nUse the original ZIP if the distinction between confidential and blank matters. Check the dated schedule index to see whether an item was even present. The dictionaries describe the item, including changes over time."
+  },
+  {
+    "objectID": "articles/call-report-curation-details.html#keys",
+    "href": "articles/call-report-curation-details.html#keys",
+    "title": "Data quality and provenance",
+    "section": "Primary keys",
+    "text": "Primary keys\nTest for both missing values and duplicates. For the full TSV quarter these checks cover all seven quarterly tables. They read the data and can take appreciably longer than inspecting the footers.\n\nRPython\n\n\n\nlibrary(ffiec.pq)\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\ntables &lt;- c(\"por\", \"ffiec_schedules\", \"ffiec_float\", \"ffiec_int\",\n            \"ffiec_str\", \"ffiec_date\", \"ffiec_bool\")\nkeys &lt;- function(table) {\n  switch(table, por = c(\"IDRSSD\", \"date\"),\n         ffiec_schedules = c(\"item\", \"date\"),\n         c(\"IDRSSD\", \"date\", \"item\"))\n}\nvalid &lt;- vapply(tables, function(table) {\n  ffiec_check_pq_keys(db, table, keys(table))$ok\n}, logical(1))\nstopifnot(all(valid))\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nimport ffiec_pq as fp\n\ntables = [\n    \"por\", \"ffiec_schedules\", \"ffiec_float\", \"ffiec_int\",\n    \"ffiec_str\", \"ffiec_date\", \"ffiec_bool\",\n]\nkeys = {\"por\": [\"IDRSSD\", \"date\"], \"ffiec_schedules\": [\"item\", \"date\"]}\nfor table in tables:\n    cols = keys.get(table, [\"IDRSSD\", \"date\", \"item\"])\n    result = fp.ffiec_check_pq_keys(table, cols)\n    assert result[\"ok\"], result\n\n\n\n\n\n\n\n\n\nTable\nKey\nResult\n\n\n\n\npor\nIDRSSD, date\nPass\n\n\nffiec_schedules\nitem, date\nPass\n\n\nffiec_float\nIDRSSD, date, item\nPass\n\n\nffiec_int\nIDRSSD, date, item\nPass\n\n\nffiec_str\nIDRSSD, date, item\nPass\n\n\nffiec_date\nIDRSSD, date, item\nPass\n\n\nffiec_bool\nIDRSSD, date, item\nPass\n\n\n\n\n\nIf a check fails, inspect null_violations and pk_violations before aggregating or pivoting. The XBRL file has a different schema and includes context and unit information. These keys apply to the TSV tables."
+  },
+  {
+    "objectID": "articles/call-report-curation-details.html#versions",
+    "href": "articles/call-report-curation-details.html#versions",
+    "title": "Data quality and provenance",
+    "section": "Data version control",
+    "text": "Data version control\nWelch (2019) makes the case for retaining a private copy of the data behind a result. An FFIEC reporting date alone cannot identify a release. An institution can revise a report after the quarter ends.\nEach quarterly Parquet footer records the source filename, ZIP hash, selection, package version and conversion time. A matching receipt supplies the download time. A full conversion also records a hash of the uncompressed data. A subset can inherit this hash from a matching receipt. The following example reads just the roster footer.\n\nRPython\n\n\n\nfiles &lt;- ffiec_list_pqs()\npath &lt;- files$full_name[files$base_name == \"por_20260930.parquet\"]\nmeta &lt;- ffiec_file_metadata(path)\nmeta[c(\"ffiec_source_file\", \"ffiec_source_sha256\", \"ffiec_schedules\")]\n\n\n\n\nimport polars as pl\n\nfiles = fp.ffiec_list_pqs()\npath = files.filter(pl.col(\"base_name\") == \"por_20260930.parquet\")\nmeta = fp.ffiec_file_metadata(path[\"full_name\"].item())\nprint(meta[\"ffiec_source_file\"], meta[\"ffiec_source_sha256\"])\n\n\n\n\nThe example roster came from FFIEC CDR Call Bulk All Schedules 09302026.zip. Its ZIP hash begins with c47427bfdc14. Use the full hash for comparisons.\nIncremental updates retain replaced ZIPs, receipts and quarterly tables under timestamped archive/ directories by default. Regular scans skip these directories. To reproduce an earlier result, copy the archived ZIP and its matching receipt into a separate raw directory, select a separate output directory and convert with the recorded package version. Retain the analysis code and environment as well. An archive starts when you begin saving versions and cannot recover earlier files that were never kept.\nAn update checks staged files before replacing a quarter. A failed replacement rolls back that quarter. Completed quarters remain available. After an interruption, inspect local_ffiec_periods() and check_ffiec() and rerun the update."
+  },
+  {
+    "objectID": "articles/getting-raw-data.html",
+    "href": "articles/getting-raw-data.html",
+    "title": "Downloads and updates",
     "section": "",
-    "text": "R equivalent\nKeep the requested items and pivot lazily in the specified order."
+    "text": "The FFIEC bulk data site offers a tab-delimited All Schedules ZIP and an XBRL ZIP for each reporting date. Most analyses here use All Schedules. The setup guide covers installation and the two directory settings."
   },
   {
-    "objectID": "python/ffiec_pivot.html#example-using-ffiec_pivot",
-    "href": "python/ffiec_pivot.html#example-using-ffiec_pivot",
-    "title": "ffiec_pivot (Python)",
-    "section": "Example using ffiec_pivot",
-    "text": "Example using ffiec_pivot\nimport ffiec_pq as fp\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\")\nfp.ffiec_pivot(facts, [\"RCFD2170\", \"RCON2170\"]).head().collect()\nSee the guide"
+    "objectID": "articles/getting-raw-data.html#sec-raw-data",
+    "href": "articles/getting-raw-data.html#sec-raw-data",
+    "title": "Downloads and updates",
+    "section": "Getting the raw data",
+    "text": "Getting the raw data\nIn R, reticulate calls the Python package ffiec-data-collector. You can run the entire workflow from R without installing ffiec-pq. In Python the download extra provides the same collector.\nIf you want both the ZIP and Parquet files, go straight to one update. To keep just the ZIP, list the reporting dates and download one quarter.\n\nRPython\n\n\nlibrary(ffiec.pq)\nhead(available_ffiec())\npath &lt;- download_ffiec_file(\"2026-09-30\")\n\n\nimport ffiec_pq as fp\n\nprint(fp.available_ffiec().head())\npath = fp.download_ffiec_file(\"2026-09-30\")\n\n\n\nLook for FFIEC CDR Call Bulk All Schedules 09302026.zip in RAW_DATA_DIR/ffiec. The filename uses month, day and year. The adjacent .zip.dcf receipt records the download time, source, file size, hashes and, when available, the FFIEC Call Updated date.\nCalling download_ffiec_file() again reuses a valid ZIP. To request a fresh copy and retain the previous one, set force and archive to true. Direct downloads and conversions default to archiving off. The updater archives replacements by default."
   },
   {
-    "objectID": "python/ffiec_process_xbrls.html",
-    "href": "python/ffiec_process_xbrls.html",
-    "title": "ffiec_process_xbrls (Python)",
+    "objectID": "articles/getting-raw-data.html#updates",
+    "href": "articles/getting-raw-data.html#updates",
+    "title": "Downloads and updates",
+    "section": "Keep a repository current",
+    "text": "Keep a repository current\nI usually preview the work. With no period filter, even a six-year refresh window can trigger a much longer download on an empty machine. The updater fills gaps throughout the history.\n\nRPython\n\n\nupdate_ffiec(dry_run = TRUE)\nupdate_ffiec(periods = \"2026-09-30\", quiet = FALSE)\n\n\nprint(fp.update_ffiec(dry_run=True))\nfp.update_ffiec(periods=[\"2026-09-30\"], quiet=False)\n\n\n\nA preview reads the online listing and local files. It leaves the ZIPs and Parquet files alone. Each row identifies a quarter needing work. A missing value in rebuild means the decision depends on the new ZIP. An empty result means there is no work under the chosen policy.\nFor routine maintenance, omit periods. Within the latest 24 listed quarters the updater checks the product-wide update date against the receipt. A newer or unknown date can prompt another download. Comparing the ZIP and uncompressed contents prevents a change in packaging alone from triggering a rebuild.\n\n\n\n\n\n\n\nSetting\nWhat it does\n\n\n\n\nrefresh = 24\nCheck the latest six years for revisions and fill historical gaps.\n\n\nrefresh = 0\nFill gaps and repair incomplete data.\n\n\nrefresh = \"all\"\nExtend revision checks to the whole history.\n\n\nforce_download\nFetch the selected ZIPs even if the receipts look current.\n\n\nforce_rebuild\nConvert the selected ZIPs even if the tables look current.\n\n\n\nThe FFIEC update date applies to the product as a whole. To investigate a suspected change in an older quarter, restrict periods and force the download. See data version control for what to retain."
+  },
+  {
+    "objectID": "articles/getting-raw-data.html#offline",
+    "href": "articles/getting-raw-data.html#offline",
+    "title": "Downloads and updates",
+    "section": "Use local ZIPs",
+    "text": "Use local ZIPs\nYou can also place ZIPs in the raw directory yourself. Keep their original filenames. With offline enabled the updater works from the local ZIPs and needs no collector. An online-only placeholder in a synced directory must be made available locally first.\n\nRPython\n\n\nlibrary(ffiec.pq)\ncached_ffiec(verify = TRUE)\nupdate_ffiec(periods = \"2026-09-30\", offline = TRUE)\nlocal_ffiec_periods()\n\n\nimport ffiec_pq as fp\n\nprint(fp.cached_ffiec(verify=True))\nfp.update_ffiec(periods=[\"2026-09-30\"], offline=True)\nprint(fp.local_ffiec_periods())\n\n\n\nVerification reads the ZIPs and can take time. Without verify the inventory reads filenames, sizes and receipts. A valid manual download can be untracked because it lacks a receipt. Use an offline forced rebuild to replace older Parquet files with unknown provenance."
+  },
+  {
+    "objectID": "articles/getting-raw-data.html#selection",
+    "href": "articles/getting-raw-data.html#selection",
+    "title": "Downloads and updates",
+    "section": "Select schedules",
+    "text": "Select schedules\nFor a balance sheet analysis I need Schedule RC and the Panel of Reporters (POR). I can use the following code to build the subset used in the R and Python guides.\n\nRPython\n\n\nquarters &lt;- c(\"2025-09-30\", \"2025-12-31\", \"2026-03-31\",\n              \"2026-06-30\", \"2026-09-30\")\nselected &lt;- c(\"RC\", \"POR\")\nupdate_ffiec(periods = quarters, schedules = selected)\nlocal_ffiec_periods(schedules = selected)\n\n\nquarters = [\n    \"2025-09-30\", \"2025-12-31\", \"2026-03-31\", \"2026-06-30\", \"2026-09-30\"\n]\nselected = [\"RC\", \"POR\"]\nfp.update_ffiec(periods=quarters, schedules=selected)\nprint(fp.local_ffiec_periods(schedules=selected))\n\n\n\nThe download still retrieves each complete ZIP. Selection saves local processing and storage by reading only the requested schedules and their parts. The resulting tables live under DATA_DIR/ffiec/subsets/por+rc/. Use the same schedules argument for queries, checks and updates. Order and case do not matter. Omitting it selects full quarters."
+  },
+  {
+    "objectID": "articles/getting-raw-data.html#xbrl",
+    "href": "articles/getting-raw-data.html#xbrl",
+    "title": "Downloads and updates",
+    "section": "XBRL files",
+    "text": "XBRL files\nIf you need the original units, decimals or reported text, each XBRL ZIP contains individual XML filings. Both packages process one filing at a time into a single xbrl_YYYYMMDD.parquet file. Schedule selection applies only to TSV. Install xml2 for XBRL conversion in R.\n\nRPython\n\n\nupdate_ffiec(periods = \"2026-09-30\", format = \"xbrl\")\ncheck_ffiec(\"2026-09-30\", format = \"xbrl\")\n\n\nfp.update_ffiec(periods=[\"2026-09-30\"], format=\"xbrl\")\nprint(fp.check_ffiec(\"2026-09-30\", format=\"xbrl\"))\n\n\n\nTo convert a particular local XBRL ZIP, pass its path to ffiec_process_xbrls in R or in Python."
+  },
+  {
+    "objectID": "articles/using-call-reports-python.html",
+    "href": "articles/using-call-reports-python.html",
+    "title": "Using Call Report data with Python",
     "section": "",
-    "text": "R equivalent\nConvert local XBRL ZIPs, optionally saving prior files in archive/."
+    "text": "R and DuckDB version\nI start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow Get started to install ffiec-pq with the download extra and set the two parent directories. For the chart also install matplotlib."
   },
   {
-    "objectID": "python/ffiec_process_xbrls.html#example-using-ffiec_process_xbrls",
-    "href": "python/ffiec_process_xbrls.html#example-using-ffiec_process_xbrls",
-    "title": "ffiec_process_xbrls (Python)",
-    "section": "Example using ffiec_process_xbrls",
-    "text": "Example using ffiec_process_xbrls\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_zips(type=\"xbrl\")\nfp.ffiec_process_xbrls(files[\"zipfile\"][0], archive=True)\nSee the guide"
+    "objectID": "articles/using-call-reports-python.html#prepare-five-quarters",
+    "href": "articles/using-call-reports-python.html#prepare-five-quarters",
+    "title": "Using Call Report data with Python",
+    "section": "Prepare five quarters",
+    "text": "Prepare five quarters\nI need the balance sheet (RC) and the Panel of Reporters (POR). Run this update once. If you have already run the R example using the same directories, the subset is ready to query.\nimport ffiec_pq as fp\n\nquarters = [\n    \"2025-09-30\", \"2025-12-31\", \"2026-03-31\", \"2026-06-30\", \"2026-09-30\"\n]\nfp.update_ffiec(periods=quarters, schedules=[\"RC\", \"POR\"])"
   },
   {
-    "objectID": "python/ffiec_scan_pqs.html",
-    "href": "python/ffiec_scan_pqs.html",
-    "title": "ffiec_scan_pqs (Python)",
+    "objectID": "articles/using-call-reports-python.html#roster",
+    "href": "articles/using-call-reports-python.html#roster",
+    "title": "Using Call Report data with Python",
+    "section": "Open the roster and the facts",
+    "text": "Open the roster and the facts\nI check that the bank and date identify a single roster record. In a fact table I need the item as well. A pivot can silently aggregate multiple rows if I skip that check.\n\nfrom datetime import date\n\nimport ffiec_pq as fp\nimport polars as pl\n\nselected = [\"RC\", \"POR\"]\nbank_key = [\"IDRSSD\", \"date\"]\nfact_key = [*bank_key, \"item\"]\nfor table, keys in [(\"por\", bank_key), (\"ffiec_float\", fact_key)]:\n    check = fp.ffiec_check_pq_keys(table, keys, schedules=selected)\n    assert check[\"ok\"], check\n\nstart = date(2025, 9, 30)\nend = date(2026, 9, 30)\nwindow = pl.col(\"date\").is_between(start, end)\npor = (\n    fp.ffiec_scan_pqs(\"por\", schedules=selected)\n    .filter(window)\n    .select(\n        *bank_key,\n        bank=\"financial_institution_name\",\n        updated=\"last_date_time_submission_updated_on\",\n    )\n)\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\", schedules=selected).filter(window)\n\nBoth scans return Polars LazyFrame objects. I can describe the columns I need and the joins I want before reading the results into memory."
+  },
+  {
+    "objectID": "articles/using-call-reports-python.html#balance",
+    "href": "articles/using-call-reports-python.html#balance",
+    "title": "Using Call Report data with Python",
+    "section": "Do bank balance sheets balance?",
+    "text": "Do bank balance sheets balance?\nAssets (2170) should equal liabilities (2948), equity attributable to the bank (3210) and noncontrolling interests (3000) added together in this sample. I supply the eight item names to ffiec_pivot so that Polars knows the columns in advance. For each amount I use the RCFD value when available, otherwise RCON.\n\ncodes = [\"2170\", \"2948\", \"3210\", \"3000\"]\nitems = [prefix + code for prefix in (\"RCFD\", \"RCON\") for code in codes]\nwide = fp.ffiec_pivot(facts, items).select(\n    *bank_key,\n    assets=pl.coalesce(\"RCFD2170\", \"RCON2170\"),\n    liabilities=pl.coalesce(\"RCFD2948\", \"RCON2948\"),\n    equity=pl.coalesce(\"RCFD3210\", \"RCON3210\"),\n    nci=pl.coalesce(\"RCFD3000\", \"RCON3000\"),\n)\npanel = (\n    por.join(wide, on=bank_key, how=\"left\", validate=\"1:1\")\n    .with_columns(\n        gap=pl.col(\"assets\") - pl.col(\"liabilities\")\n        - pl.col(\"equity\") - pl.col(\"nci\")\n    )\n    .sort(\"date\", \"IDRSSD\")\n    .collect()\n)\n\nThe join keeps every filer. A missing component leaves the gap unknown. The amounts are in thousands of dollars. I count exact matches and also check how many gaps exceed one reporting unit ($1,000).\n\nchecks = (\n    panel.group_by(\"date\")\n    .agg(\n        banks=pl.len(),\n        missing=pl.col(\"gap\").null_count(),\n        exact=(pl.col(\"gap\") == 0).sum(),\n        over_one=(pl.col(\"gap\").abs() &gt; 1).sum(),\n    )\n    .sort(\"date\")\n)\nprint(checks)\n\n\n\n\n\n\nQuarter\nBanks\nMissing\nExact\nGap over $1,000\n\n\n\n\n2025-09-30\n4,435\n0\n4,435\n0\n\n\n2025-12-31\n4,394\n0\n4,394\n0\n\n\n2026-03-31\n4,336\n0\n4,336\n0\n\n\n2026-06-30\n4,297\n0\n4,297\n0\n\n\n2026-09-30\n4,268\n0\n4,268\n0\n\n\n\n\n\nThe comparison gives 21,730 exact matches. To investigate a different quarter, use panel.filter(pl.col(\"gap\").abs() &gt; 1) and look up the underlying items in the schedule index."
+  },
+  {
+    "objectID": "articles/using-call-reports-python.html#updates",
+    "href": "articles/using-call-reports-python.html#updates",
+    "title": "Using Call Report data with Python",
+    "section": "When did the submissions change?",
+    "text": "When did the submissions change?\nI use the timestamp of the last update recorded in the roster. This could be a resubmission. It does not establish when the bank first filed. As the timestamps are stored in UTC, I convert them to New York time before grouping them by month.\n\nmonths = (\n    panel.filter(pl.col(\"date\") == end)\n    .group_by(\n        month=pl.col(\"updated\")\n        .dt.convert_time_zone(\"America/New_York\")\n        .dt.strftime(\"%Y-%m\")\n    )\n    .len(name=\"n\")\n    .sort(\"month\")\n)\nprint(months)\n\n\n\n\n\n\nLast update month\nSeptember 2026 reports\n\n\n\n\n2026-10\n3,935\n\n\n2026-11\n305\n\n\n2026-12\n28\n\n\n\n\n\nEven after the end of a quarter, an update can change a bank’s figures."
+  },
+  {
+    "objectID": "articles/using-call-reports-python.html#assets",
+    "href": "articles/using-call-reports-python.html#assets",
+    "title": "Using Call Report data with Python",
+    "section": "Which banks have the most assets?",
+    "text": "Which banks have the most assets?\nI identify the five largest banks on the last reporting date. The names come from that quarter’s roster. Keeping the same identifiers gives us a consistent group to follow through time.\n\nleaders = (\n    panel.filter((pl.col(\"date\") == end) & pl.col(\"assets\").is_not_null())\n    .sort([\"assets\", \"IDRSSD\"], descending=[True, False])\n    .head(5)\n    .select(\"IDRSSD\", \"bank\", \"assets\")\n)\nprint(leaders)\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nTo compare growth, I divide each observation by that bank’s September 2025 assets and multiply by 100. A value of 105 means assets are five per cent above the starting value.\n\ntrend = (\n    panel.join(leaders, on=\"IDRSSD\", how=\"semi\")\n    .sort(\"IDRSSD\", \"date\")\n    .with_columns(\n        index=100 * pl.col(\"assets\")\n        / pl.col(\"assets\").filter(pl.col(\"date\") == start)\n        .first().over(\"IDRSSD\")\n    )\n)\n\n\nimport matplotlib.pyplot as plt\n\ncolours = [\"#006e65\", \"#b54c25\", \"#4853aa\", \"#ab3676\", \"#6a7414\"]\nfig, ax = plt.subplots(figsize=(8, 4.7))\nax.axhline(100, color=\"0.7\", linewidth=1)\nfor colour, bank in zip(colours, trend.partition_by(\"IDRSSD\"), strict=True):\n    name = bank[\"bank\"][-1].split(\",\")[0]\n    ax.plot(\n        bank[\"date\"], bank[\"index\"], marker=\"o\",\n        color=colour, label=name,\n    )\nticks = trend[\"date\"].unique().sort()\nax.set_xticks(ticks, ticks.dt.strftime(\"%b %Y\"))\nax.set_ylabel(\"Assets (Sep 2025 = 100)\")\nax.spines[[\"top\", \"right\"]].set_visible(False)\nax.legend(loc=\"upper center\", bbox_to_anchor=(0.5, -0.1),\n          ncols=3, frameon=False, fontsize=8)\nfig.tight_layout()\nplt.show()\n\n\n\n\n\n\n\nFigure 1\n\n\n\n\n\nThese are individual banks. Mergers and changes in reporting scope can affect the series. To reproduce a comparison later, retain the source ZIPs and their provenance."
+  },
+  {
+    "objectID": "authors.html",
+    "href": "authors.html",
+    "title": "Authors and citation",
     "section": "",
-    "text": "R equivalent\nScan one table across dates, or a named metadata table, with Polars."
+    "text": "Ian Gow. Author, maintainer."
   },
   {
-    "objectID": "python/ffiec_scan_pqs.html#example-using-ffiec_scan_pqs",
-    "href": "python/ffiec_scan_pqs.html#example-using-ffiec_scan_pqs",
-    "title": "ffiec_scan_pqs (Python)",
-    "section": "Example using ffiec_scan_pqs",
-    "text": "Example using ffiec_scan_pqs\nimport ffiec_pq as fp\nfp.ffiec_scan_pqs(\"por\").head().collect()\nSee the guide"
-  },
-  {
-    "objectID": "python/local_ffiec_periods.html",
-    "href": "python/local_ffiec_periods.html",
-    "title": "local_ffiec_periods (Python)",
+    "objectID": "authors.html#authors",
+    "href": "authors.html#authors",
+    "title": "Authors and citation",
     "section": "",
-    "text": "R equivalent\nInspect quarters with at least one requested file, in date order.\nRead only Parquet footers. Schedules select a separate subset directory. Tables narrow the expected outputs within that directory. A complete set of readable files can still have unknown or inconsistent provenance."
+    "text": "Ian Gow. Author, maintainer."
   },
   {
-    "objectID": "python/local_ffiec_periods.html#example-using-local_ffiec_periods",
-    "href": "python/local_ffiec_periods.html#example-using-local_ffiec_periods",
-    "title": "local_ffiec_periods (Python)",
-    "section": "Example using local_ffiec_periods",
-    "text": "Example using local_ffiec_periods\nimport ffiec_pq as fp\nfp.local_ffiec_periods()\nSee the guide"
+    "objectID": "authors.html#citation",
+    "href": "authors.html#citation",
+    "title": "Authors and citation",
+    "section": "Citation",
+    "text": "Citation\nSource: DESCRIPTION\nGow I (2026). ffiec.pq: Tools for Processing FFIEC Call Report Data. R package version 0.3.5.9000, https://iangow.github.io/ffiec.pq/.\n@Manual{,\n  title = {ffiec.pq: Tools for Processing FFIEC Call Report Data},\n  author = {Ian Gow},\n  year = {2026},\n  note = {R package version 0.3.5.9000},\n  url = {https://iangow.github.io/ffiec.pq/},\n}"
+  },
+  {
+    "objectID": "authors.html#python-package",
+    "href": "authors.html#python-package",
+    "title": "Authors and citation",
+    "section": "Python package",
+    "text": "Python package\nIan D. Gow. ffiec-pq, version 0.1.0. Python reference."
+  },
+  {
+    "objectID": "getting-started.html",
+    "href": "getting-started.html",
+    "title": "Get started",
+    "section": "",
+    "text": "The FFIEC bulk download service publishes a ZIP for each quarter. Start with the tab-delimited All Schedules file for 30 September 2026. You can work entirely in either language. Changing a language tab also changes the other tabs on the page."
+  },
+  {
+    "objectID": "getting-started.html#install",
+    "href": "getting-started.html#install",
+    "title": "Get started",
+    "section": "Install a package",
+    "text": "Install a package\n\nRPython\n\n\nInstall ffiec.pq from GitHub. The example uses DuckDB for queries. For downloads, reticulate runs ffiec-data-collector behind the scenes. In a fresh R session you can ask it to manage the Python environment.\ninstall.packages(c(\"pak\", \"duckdb\", \"tidyr\", \"reticulate\"))\npak::pak(\"iangow/ffiec.pq\")\nreticulate::py_require(\"ffiec-data-collector&gt;=2.0.0rc2,&lt;3\")\nlibrary(ffiec.pq)\nIf you already use a Python environment with the collector, select it with reticulate::use_virtualenv() instead. Local conversion, including an offline update, works in R without Python.\n\n\nUse Python 3.12 or later. Install Git LFS before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run\ngit lfs install\ngit clone https://github.com/iangow/ffiec.pq.git\ncd ffiec.pq/python\npython -m pip install '.[download]'\nThe download extra installs ffiec-data-collector. Omit the extra for offline use. If you use uv, run uv sync --locked --extra download in the same directory and start Python with uv run --locked --extra download python.\nimport ffiec_pq as fp"
+  },
+  {
+    "objectID": "getting-started.html#setup",
+    "href": "getting-started.html#setup",
+    "title": "Get started",
+    "section": "Choose two directories",
+    "text": "Choose two directories\nKeep the original ZIPs and the generated Parquet files separate. Both packages append ffiec/ to each parent directory. Skip this step if you already have RAW_DATA_DIR and DATA_DIR set.\n\nRPython\n\n\nSys.setenv(\n  RAW_DATA_DIR = path.expand(\"~/call-reports/raw\"),\n  DATA_DIR = path.expand(\"~/call-reports/parquet\")\n)\n\n\nimport ffiec_pq as fp\n\nfp.configure(\n    raw_data_dir=\"~/call-reports/raw\", data_dir=\"~/call-reports/parquet\"\n)\nprint(fp.doctor())\nFor interactive setup, call fp.configure() without arguments. It prompts only for missing directories and asks before saving to the current project’s .env file. Keep that file out of Git. With explicit paths, the settings last for this Python session unless you request the save prompt with save=True.\nfp.doctor() reports the effective paths and download support offline. Explicit arguments override session settings, followed by the nearest .env and then environment variables. fp.reset_config() clears the session overrides. The updater creates missing directories when it writes files."
+  },
+  {
+    "objectID": "getting-started.html#one-quarter",
+    "href": "getting-started.html#one-quarter",
+    "title": "Get started",
+    "section": "Build one quarter",
+    "text": "Build one quarter\nPreview the work first. An update with no period filter can download the entire history. The second call fetches the ZIP if needed and writes the quarterly tables. Both languages can reuse the same files.\n\nRPython\n\n\nlibrary(ffiec.pq)\nupdate_ffiec(periods = \"2026-09-30\", dry_run = TRUE)\nupdate_ffiec(periods = \"2026-09-30\")\n\nlibrary(ffiec.pq)\nstatus &lt;- check_ffiec(\"2026-09-30\")\nstatus[c(\"date\", \"n_tables\", \"complete\", \"provenance\")]\n\n\n\nimport ffiec_pq as fp\n\nprint(fp.update_ffiec(periods=[\"2026-09-30\"], dry_run=True))\nfp.update_ffiec(periods=[\"2026-09-30\"])\n\nimport ffiec_pq as fp\n\nstatus = fp.check_ffiec(\"2026-09-30\")\nprint(status[\"n_tables\"], status[\"complete\"], status[\"provenance\"])\n\n\n\n\n\n\n\n\n\ndate\nn_tables\ncomplete\nprovenance\n\n\n\n\n2026-09-30\n7\nTRUE\nconsistent\n\n\n\n\n\nA complete quarter contains the bank roster (por), the item index (ffiec_schedules) and five tables of reported values. A consistent set of footers identifies a single source and conversion for those files. The curation guide explains how the tables fit together."
+  },
+  {
+    "objectID": "getting-started.html#count-reporting-banks",
+    "href": "getting-started.html#count-reporting-banks",
+    "title": "Get started",
+    "section": "Count reporting banks",
+    "text": "Count reporting banks\nThe Panel of Reporters has one row per institution and reporting date. Check that key, then count institutions by form. A scan covers all available quarters, so filter on the reporting date even if you have downloaded just one.\n\nRPython\n\n\n\nlibrary(dplyr)\ndb &lt;- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))\nkeys &lt;- ffiec_check_pq_keys(db, \"por\", c(\"IDRSSD\", \"date\"))\nstopifnot(keys$ok)\n\npor &lt;- ffiec_scan_pqs(db, \"por\") |&gt;\n  filter(date == as.Date(\"2026-09-30\"))\nforms &lt;- por |&gt;\n  count(form = financial_institution_filing_type) |&gt;\n  arrange(form) |&gt;\n  collect()\nforms\n\n\n\n\nimport polars as pl\n\nkeys = fp.ffiec_check_pq_keys(\"por\", [\"IDRSSD\", \"date\"])\nassert keys[\"ok\"]\npor = fp.ffiec_scan_pqs(\"por\").filter(pl.col(\"date\") == pl.date(2026, 9, 30))\nforms = (\n    por.group_by(form=\"financial_institution_filing_type\")\n    .len()\n    .sort(\"form\")\n    .collect()\n)\nprint(forms)\n\n\n\n\n\n\n\n\n\nForm\nInstitutions\n\n\n\n\n031\n81\n\n\n041\n930\n\n\n051\n3,257"
+  },
+  {
+    "objectID": "getting-started.html#find-total-assets",
+    "href": "getting-started.html#find-total-assets",
+    "title": "Get started",
+    "section": "Find total assets",
+    "text": "Find total assets\nThe balance sheet is Schedule RC. Its total assets item ends in 2170. For this example I use RCFD2170 when available and otherwise use RCON2170. Adding the two items together would mix reporting scopes. Keep the bank identifier and date together when joining to the roster.\n\nRPython\n\n\n\nitems &lt;- c(\"RCFD2170\", \"RCON2170\")\nassets &lt;- ffiec_scan_pqs(db, \"ffiec_float\") |&gt;\n  filter(date == as.Date(\"2026-09-30\")) |&gt;\n  ffiec_pivot(items = items) |&gt;\n  mutate(assets = coalesce(RCFD2170, RCON2170))\nbanks &lt;- por |&gt;\n  left_join(assets, by = c(\"IDRSSD\", \"date\")) |&gt;\n  select(IDRSSD, bank = financial_institution_name, assets) |&gt;\n  arrange(desc(assets), IDRSSD) |&gt;\n  collect()\nhead(banks, 5)\nDBI::dbDisconnect(db, shutdown = TRUE)\n\n\n\n\nitems = [\"RCFD2170\", \"RCON2170\"]\nfacts = fp.ffiec_scan_pqs(\"ffiec_float\").filter(\n    pl.col(\"date\") == pl.date(2026, 9, 30)\n)\nassets = fp.ffiec_pivot(facts, items).with_columns(assets=pl.coalesce(items))\nbanks = (\n    por.join(assets, on=[\"IDRSSD\", \"date\"], how=\"left\")\n    .select(\"IDRSSD\", bank=\"financial_institution_name\", assets=\"assets\")\n    .sort([\"assets\", \"IDRSSD\"], descending=[True, False], nulls_last=True)\n    .collect()\n)\nprint(banks.head(5))\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nIDRSSD\nBank\nAssets ($ thousands)\n\n\n\n\n852,218\nJPMORGAN CHASE BANK, NATIONAL ASSOCIATION\n4,174,631,000\n\n\n480,228\nBANK OF AMERICA, NATIONAL ASSOCIATION\n2,657,391,000\n\n\n476,810\nCITIBANK, N.A.\n2,018,870,000\n\n\n451,965\nWELLS FARGO BANK, NATIONAL ASSOCIATION\n1,914,653,000\n\n\n2,182,786\nGOLDMAN SACHS BANK USA\n789,723,000\n\n\n\n\n\nBoth queries found total assets for all 4,268 banks in this extract. FFIEC can revise a quarter, so your results can differ.\nContinue with R and DuckDB or Python and Polars to compare the balance sheets over time. For scheduled updates, see the command line."
+  },
+  {
+    "objectID": "python/available_ffiec.html",
+    "href": "python/available_ffiec.html",
+    "title": "available_ffiec (Python)",
+    "section": "",
+    "text": "R equivalent\nList quarter ends and the shared Call Updated date, newest first."
+  },
+  {
+    "objectID": "python/available_ffiec.html#example-using-available_ffiec",
+    "href": "python/available_ffiec.html#example-using-available_ffiec",
+    "title": "available_ffiec (Python)",
+    "section": "Example using available_ffiec",
+    "text": "Example using available_ffiec\nimport ffiec_pq as fp\nfp.available_ffiec().head()\nSee the guide"
+  },
+  {
+    "objectID": "python/check_ffiec.html",
+    "href": "python/check_ffiec.html",
+    "title": "check_ffiec (Python)",
+    "section": "",
+    "text": "R equivalent\nCheck one quarter locally, including a wholly absent quarter."
+  },
+  {
+    "objectID": "python/check_ffiec.html#example-using-check_ffiec",
+    "href": "python/check_ffiec.html#example-using-check_ffiec",
+    "title": "check_ffiec (Python)",
+    "section": "Example using check_ffiec",
+    "text": "Example using check_ffiec\nimport ffiec_pq as fp\nfp.check_ffiec(\"2026-09-30\")\nSee the guide"
+  },
+  {
+    "objectID": "python/doctor.html",
+    "href": "python/doctor.html",
+    "title": "doctor (Python)",
+    "section": "",
+    "text": "Inspect directory settings and download support offline."
+  },
+  {
+    "objectID": "python/doctor.html#returns",
+    "href": "python/doctor.html#returns",
+    "title": "doctor (Python)",
+    "section": "Returns",
+    "text": "Returns\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\ndict\nJSON-compatible package version, optional collector availability, effective directory paths, sources and existence checks. Unset paths are None. No folders are created and no data are read. Use update_ffiec(dry_run=True) to check for new data online."
+  },
+  {
+    "objectID": "python/doctor.html#example-using-doctor",
+    "href": "python/doctor.html#example-using-doctor",
+    "title": "doctor (Python)",
+    "section": "Example using doctor",
+    "text": "Example using doctor\nimport ffiec_pq as fp\nprint(fp.doctor())\nSee the guide"
+  },
+  {
+    "objectID": "python/ffiec_check_pq_keys.html",
+    "href": "python/ffiec_check_pq_keys.html",
+    "title": "ffiec_check_pq_keys (Python)",
+    "section": "",
+    "text": "R equivalent\nReturn key diagnostics, with counts of nulls and duplicate groups."
+  },
+  {
+    "objectID": "python/ffiec_check_pq_keys.html#example-using-ffiec_check_pq_keys",
+    "href": "python/ffiec_check_pq_keys.html#example-using-ffiec_check_pq_keys",
+    "title": "ffiec_check_pq_keys (Python)",
+    "section": "Example using ffiec_check_pq_keys",
+    "text": "Example using ffiec_check_pq_keys\nimport ffiec_pq as fp\nfp.ffiec_check_pq_keys(\"por\", [\"IDRSSD\", \"date\"])\nSee the guide"
+  },
+  {
+    "objectID": "python/ffiec_file_metadata.html",
+    "href": "python/ffiec_file_metadata.html",
+    "title": "ffiec_file_metadata (Python)",
+    "section": "",
+    "text": "R equivalent\nRead FFIEC provenance from a Parquet footer, or {} for older files."
+  },
+  {
+    "objectID": "python/ffiec_file_metadata.html#example-using-ffiec_file_metadata",
+    "href": "python/ffiec_file_metadata.html#example-using-ffiec_file_metadata",
+    "title": "ffiec_file_metadata (Python)",
+    "section": "Example using ffiec_file_metadata",
+    "text": "Example using ffiec_file_metadata\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_pqs()\nfp.ffiec_file_metadata(files[\"full_name\"][0])\nSee the guide"
+  },
+  {
+    "objectID": "python/ffiec_list_zips.html",
+    "href": "python/ffiec_list_zips.html",
+    "title": "ffiec_list_zips (Python)",
+    "section": "",
+    "text": "R equivalent\nList dated local bulk ZIPs, ordered by reporting date."
+  },
+  {
+    "objectID": "python/ffiec_list_zips.html#example-using-ffiec_list_zips",
+    "href": "python/ffiec_list_zips.html#example-using-ffiec_list_zips",
+    "title": "ffiec_list_zips (Python)",
+    "section": "Example using ffiec_list_zips",
+    "text": "Example using ffiec_list_zips\nimport ffiec_pq as fp\nfp.ffiec_list_zips(type=\"tsv\")\nSee the guide"
+  },
+  {
+    "objectID": "python/ffiec_process.html",
+    "href": "python/ffiec_process.html",
+    "title": "ffiec_process (Python)",
+    "section": "",
+    "text": "R equivalent\nConvert local All Schedules ZIPs and return one log row per schedule.\nExplicit ZIP paths need no raw directory. With no paths, discover all quarters and save the log. Subsets use a separate subdirectory, including when only one schedule is requested. Pass “por” to include the roster. Set archive=True to save replaced files in archive/ before installation."
+  },
+  {
+    "objectID": "python/ffiec_process.html#example-using-ffiec_process",
+    "href": "python/ffiec_process.html#example-using-ffiec_process",
+    "title": "ffiec_process (Python)",
+    "section": "Example using ffiec_process",
+    "text": "Example using ffiec_process\nimport ffiec_pq as fp\nfiles = fp.ffiec_list_zips()\nfp.ffiec_process(files[\"zipfile\"][0], archive=True)\nSee the guide"
+  },
+  {
+    "objectID": "python/ffiec_raw_data_dir.html",
+    "href": "python/ffiec_raw_data_dir.html",
+    "title": "ffiec_raw_data_dir (Python)",
+    "section": "",
+    "text": "R equivalent\nReturn the configured ZIP parent directory."
+  },
+  {
+    "objectID": "python/ffiec_raw_data_dir.html#example-using-ffiec_raw_data_dir",
+    "href": "python/ffiec_raw_data_dir.html#example-using-ffiec_raw_data_dir",
+    "title": "ffiec_raw_data_dir (Python)",
+    "section": "Example using ffiec_raw_data_dir",
+    "text": "Example using ffiec_raw_data_dir\nimport ffiec_pq as fp\nfp.ffiec_raw_data_dir()\nSee the guide"
+  },
+  {
+    "objectID": "python/index.html",
+    "href": "python/index.html",
+    "title": "Python reference",
+    "section": "",
+    "text": "Import the package with import ffiec_pq as fp."
+  },
+  {
+    "objectID": "python/index.html#configuration",
+    "href": "python/index.html#configuration",
+    "title": "Python reference",
+    "section": "Configuration",
+    "text": "Configuration\n\n\n\nconfigure\nSet directory defaults for this session or a project.\n\n\ndoctor\nInspect directory settings and download support offline.\n\n\nreset_config\nClear session overrides, leaving saved settings and files in place.\n\n\nffiec_raw_data_dir\nReturn the configured ZIP parent directory.\n\n\nffiec_data_dir\nReturn the configured Parquet parent directory."
+  },
+  {
+    "objectID": "python/index.html#inspecting-the-repository",
+    "href": "python/index.html#inspecting-the-repository",
+    "title": "Python reference",
+    "section": "Inspecting the repository",
+    "text": "Inspecting the repository\n\n\n\ncached_ffiec\nList local ZIPs, sizes and recorded downloads, excluding archives.\n\n\nlocal_ffiec_periods\nInspect quarters with at least one requested file, in date order.\n\n\ncheck_ffiec\nCheck one quarter locally, including a wholly absent quarter.\n\n\nffiec_file_metadata\nRead FFIEC provenance from a Parquet footer, or {} for older files."
+  },
+  {
+    "objectID": "python/index.html#downloads-and-updates",
+    "href": "python/index.html#downloads-and-updates",
+    "title": "Python reference",
+    "section": "Downloads and updates",
+    "text": "Downloads and updates\n\n\n\navailable_ffiec\nList quarter ends and the shared Call Updated date, newest first.\n\n\ndownload_ffiec_file\nFetch a quarter by end date (YYYYMMDD or ISO) or reuse a valid ZIP.\n\n\nupdate_ffiec\nFill gaps and check recent Call Report ZIPs for revisions."
+  },
+  {
+    "objectID": "python/index.html#processing-data",
+    "href": "python/index.html#processing-data",
+    "title": "Python reference",
+    "section": "Processing data",
+    "text": "Processing data\n\n\n\nffiec_process\nConvert local All Schedules ZIPs and return one log row per schedule.\n\n\nffiec_process_xbrls\nConvert local XBRL ZIPs, optionally saving prior files in archive/.\n\n\nffiec_list_zips\nList dated local bulk ZIPs, ordered by reporting date."
+  },
+  {
+    "objectID": "python/index.html#reading-parquet-data",
+    "href": "python/index.html#reading-parquet-data",
+    "title": "Python reference",
+    "section": "Reading Parquet data",
+    "text": "Reading Parquet data\n\n\n\nffiec_scan_pqs\nScan one table across dates, or a named metadata table, with Polars.\n\n\nffiec_list_pqs\nList dated tables, optionally including metadata and processing logs.\n\n\nffiec_pivot\nKeep the requested items and pivot lazily in the specified order.\n\n\nffiec_check_pq_keys\nReturn key diagnostics, with counts of nulls and duplicate groups."
+  },
+  {
+    "objectID": "python/reset_config.html",
+    "href": "python/reset_config.html",
+    "title": "reset_config (Python)",
+    "section": "",
+    "text": "Clear session overrides, leaving saved settings and files in place."
+  },
+  {
+    "objectID": "python/reset_config.html#example-using-reset_config",
+    "href": "python/reset_config.html#example-using-reset_config",
+    "title": "reset_config (Python)",
+    "section": "Example using reset_config",
+    "text": "Example using reset_config\nimport ffiec_pq as fp\nfp.reset_config()\nSee the guide"
   },
   {
     "objectID": "reference/available_ffiec.html",
