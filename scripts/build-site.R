@@ -144,7 +144,9 @@ for (file in py_files) {
   text <- readLines(target, warn = FALSE)[-1]
   if (name == "index") {
     page(target, "Python reference",
-         c("Import the package with `import ffiec_pq as fp`.", text))
+         c(paste("Install [`ffiec-pq` from PyPI](https://pypi.org/project/ffiec-pq/).",
+                 "See [Get started](../getting-started.qmd#install) for the download option.",
+                 "Import the package with `import ffiec_pq as fp`."), text))
   } else {
     topic <- if (name == "check_ffiec") "local_ffiec_periods" else name
     page(target, paste(name, "(Python)"),
@@ -158,7 +160,7 @@ version <- run(file.path(bin, "python"),
                c("-c", "import importlib.metadata as m; print(m.version('ffiec-pq'))"), TRUE)
 page("authors.qmd", "Authors and citation",
      c(authors[-1], "", "## Python package", "",
-       paste0("Ian D. Gow. *ffiec-pq*, version ", version,
+       paste0("Ian D. Gow. [*ffiec-pq*](https://pypi.org/project/ffiec-pq/), version ", version,
               ". [Python reference](python/index.qmd).")))
 page("LICENSE-text.qmd", "License", readLines("../LICENSE.md")[-1], "aliases: [LICENSE.html]")
 

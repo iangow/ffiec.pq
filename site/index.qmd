@@ -28,7 +28,7 @@ n <- function(form) format(as.numeric(counts[form]), big.mark = ",")
 
 # Bank Call Reports in Parquet
 
-Follow US banks from one quarter to the next. Use `ffiec.pq` in R or `ffiec_pq` in Python to download Call Reports, build a local Parquet repository and keep it up to date.
+Follow US banks from one quarter to the next. Download Call Reports and keep a local Parquet repository up to date with `ffiec.pq` for R or [`ffiec-pq` for Python on PyPI](https://pypi.org/project/ffiec-pq/).
 
 [Get started →](getting-started.qmd){.btn .btn-primary}
 

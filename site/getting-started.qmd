@@ -25,16 +25,15 @@ If you already use a Python environment with the collector, select it with `reti
 
 ### Python
 
-Use Python 3.12 or later. Install [Git LFS](https://git-lfs.com/) before cloning so Git retrieves the packaged Parquet dictionaries. In a shell with a Python environment active, run
+With Python 3.12 or later, install [`ffiec-pq` from PyPI](https://pypi.org/project/ffiec-pq/) in your Python environment.
 
 ```sh
-git lfs install
-git clone https://github.com/iangow/ffiec.pq.git
-cd ffiec.pq/python
-python -m pip install '.[download]'
+python -m pip install 'ffiec-pq[download]'
 ```
 
-The `download` extra installs `ffiec-data-collector`. Omit the extra for offline use. If you use uv, run `uv sync --locked --extra download` in the same directory and start Python with `uv run --locked --extra download python`.
+If you use uv, run `uv add 'ffiec-pq[download]'` in your project. The `download` extra installs `ffiec-data-collector`. To work with local ZIPs or Parquet files only, use `python -m pip install ffiec-pq`.
+
+The package includes the Parquet dictionaries and the [`ffiec-pq` command](cli.qmd). In Python, use an underscore in the import.
 
 ```python
 import ffiec_pq as fp
