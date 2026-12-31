@@ -59,6 +59,21 @@ def output_dir(data_dir, schema, schedules=None):
     return root
 
 
+def quarter_end(period: str | date) -> date:
+    if isinstance(period, str):
+        period = date.fromisoformat(period)
+    if isinstance(period, datetime):
+        period = period.date()
+    if not isinstance(period, date) or (period.month, period.day) not in {
+        (3, 31),
+        (6, 30),
+        (9, 30),
+        (12, 31),
+    }:
+        raise ValueError(f"Expected a quarter end, got {period}")
+    return period
+
+
 def filename(period: date, kind: str) -> str:
     return f"FFIEC CDR Call Bulk {PRODUCTS[kind]} {period:%m%d%Y}.zip"
 
@@ -70,7 +85,7 @@ def zip_date(path: Path, kind: str) -> date:
     match = re.fullmatch(pattern, path.name, re.I)
     if not match:
         raise ValueError(f"Unexpected FFIEC {kind} archive name: {path.name}")
-    return datetime.strptime(match[1], "%m%d%Y").date()
+    return quarter_end(datetime.strptime(match[1], "%m%d%Y"))
 
 
 def ffiec_list_zips(

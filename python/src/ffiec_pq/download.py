@@ -1,7 +1,8 @@
 """Optional full-archive downloads via the FFIEC bulk data form."""
 
+import hashlib
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
@@ -9,7 +10,16 @@ from zipfile import BadZipFile, ZipFile
 
 import polars as pl
 
-from ._files import PRODUCTS, directory, ffiec_raw_data_dir, filename, members
+from ._archive import install
+from ._files import (
+    PRODUCTS,
+    directory,
+    ffiec_raw_data_dir,
+    filename,
+    members,
+    quarter_end,
+)
+from ._provenance import write_receipt
 
 
 @contextmanager
@@ -38,8 +48,9 @@ def available_ffiec() -> pl.DataFrame:
     return pl.DataFrame({"date": dates}).sort("date", descending=True)
 
 
-def _validate(path, period, kind):
-    with ZipFile(path) as z:
+def _validate(path, period, kind, *, checksum=False):
+    """Validate and optionally hash the same open ZIP."""
+    with path.open("rb") as stream, ZipFile(stream) as z:
         if kind == "tsv":
             members(z, period)
         else:
@@ -51,6 +62,9 @@ def _validate(path, period, kind):
         bad = z.testzip()
         if bad:
             raise BadZipFile(f"CRC failure for {bad}")
+        if checksum:
+            stream.seek(0)
+            return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def download_ffiec_file(
@@ -60,18 +74,15 @@ def download_ffiec_file(
     schema="ffiec",
     format="tsv",
     force=False,
+    archive=False,
 ) -> Path:
     """Fetch a quarter by end date (YYYYMMDD or ISO) or reuse a valid ZIP.
 
     A cache hit works offline. Pass force=True to refresh. An invalid cached
-    file raises an error without replacing it. No network call uses DATA_DIR.
+    file raises an error without replacing it. With archive=True, preserve
+    replaced ZIPs and their download receipts in the cache's archive folder.
     """
-    if isinstance(period, str):
-        period = date.fromisoformat(period)
-    if isinstance(period, datetime):
-        period = period.date()
-    if (period.month, period.day) not in {(3, 31), (6, 30), (9, 30), (12, 31)}:
-        raise ValueError(f"Expected a quarter end, got {period}")
+    period = quarter_end(period)
     if format not in PRODUCTS:
         raise ValueError("Expected 'tsv' or 'xbrl'")
     root = directory(ffiec_raw_data_dir(raw_data_dir), schema)
@@ -97,6 +108,7 @@ def download_ffiec_file(
         staged = Path(tmp) / path.name
         with response, staged.open("wb") as dest:
             copyfileobj(response, dest)
-        _validate(staged, period, format)
-        staged.replace(path)
+        digest = _validate(staged, period, format, checksum=True)
+        receipt = write_receipt(staged, digest)
+        install(root, [staged, receipt], archive=archive, zip_digest=digest)
     return path

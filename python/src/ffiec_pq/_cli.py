@@ -10,12 +10,16 @@ import polars as pl
 
 from . import (
     available_ffiec,
+    cached_ffiec,
+    check_ffiec,
     download_ffiec_file,
     ffiec_check_pq_keys,
+    ffiec_file_metadata,
     ffiec_list_pqs,
     ffiec_list_zips,
     ffiec_process,
     ffiec_process_xbrls,
+    local_ffiec_periods,
 )
 
 
@@ -26,20 +30,61 @@ def _parser():
         "available": "List reporting dates from FFIEC",
         "download": "Cache a full ZIP for one quarter",
         "zips": "List local bulk ZIPs",
+        "cached": "Inspect local ZIPs and download receipts",
+        "periods": "Inspect local quarterly Parquet files",
+        "check-period": "Check one quarter for missing or unreadable tables",
+        "metadata": "Read FFIEC provenance from a Parquet footer",
         "convert": "Convert local ZIPs to Parquet",
         "inventory": "List local Parquet files",
         "check": "Check a table's primary key",
     }.items():
         cmd = commands.add_parser(name, help=help_text)
         cmd.add_argument("--json", action="store_true", help="Emit JSON")
-        if name in ("download", "zips", "convert"):
+        if name in ("download", "convert"):
+            cmd.add_argument(
+                "--archive",
+                action="store_true",
+                help="Preserve replaced files",
+            )
+        if name == "metadata":
+            cmd.add_argument("file", help="Parquet path")
+        if name == "cached":
+            cmd.add_argument(
+                "--verify", action="store_true", help="Check ZIPs and hashes"
+            )
+        if name in ("periods", "check-period"):
+            cmd.add_argument(
+                "--table",
+                action="append",
+                dest="tables",
+                help="Check a particular output, e.g. por (repeatable)",
+            )
+            if name == "check-period":
+                cmd.add_argument(
+                    "period", help="Quarter end, YYYY-MM-DD or YYYYMMDD"
+                )
+        if name in ("download", "zips", "convert", "cached"):
             cmd.add_argument(
                 "--raw-data-dir", help="Parent of ffiec/ (RAW_DATA_DIR)"
             )
+        if name in (
+            "download",
+            "zips",
+            "convert",
+            "cached",
+            "periods",
+            "check-period",
+        ):
             cmd.add_argument(
                 "--format", choices=["tsv", "xbrl"], default="tsv"
             )
-        if name in ("inventory", "convert", "check"):
+        if name in (
+            "inventory",
+            "convert",
+            "check",
+            "periods",
+            "check-period",
+        ):
             cmd.add_argument("--data-dir", help="Parent of ffiec/ (DATA_DIR)")
             cmd.add_argument(
                 "--schedule",
@@ -76,10 +121,27 @@ def _run(args):
             raw_data_dir=args.raw_data_dir,
             format=args.format,
             force=args.force,
+            archive=args.archive,
         )
         return {"zipfile": str(path)}
     if args.command == "zips":
         return ffiec_list_zips(args.raw_data_dir, type=args.format)
+    if args.command == "metadata":
+        return ffiec_file_metadata(args.file)
+    if args.command == "cached":
+        return cached_ffiec(
+            args.raw_data_dir, format=args.format, verify=args.verify
+        )
+    if args.command in ("periods", "check-period"):
+        selection = dict(
+            data_dir=args.data_dir,
+            format=args.format,
+            schedules=args.schedules,
+            tables=args.tables,
+        )
+        if args.command == "periods":
+            return local_ffiec_periods(**selection)
+        return check_ffiec(args.period, **selection)
     if args.command == "inventory":
         return ffiec_list_pqs(
             args.data_dir, all_files=True, schedules=args.schedules
@@ -95,7 +157,11 @@ def _run(args):
         return result
     if bool(args.zipfiles) == args.all:
         raise ValueError("Specify one or more ZIP paths or --all")
-    options = dict(raw_data_dir=args.raw_data_dir, data_dir=args.data_dir)
+    options = dict(
+        raw_data_dir=args.raw_data_dir,
+        data_dir=args.data_dir,
+        archive=args.archive,
+    )
     if args.format == "xbrl":
         if args.schedules:
             raise ValueError("--schedule applies only to TSV archives")
@@ -124,4 +190,10 @@ def main(argv=None):
         print(result.write_json() if args.json else result)
         return 0
     print(json.dumps(result, default=str) if args.json else result)
+    if args.command == "check-period":
+        return (
+            0
+            if result["complete"] and result["provenance"] != "inconsistent"
+            else 1
+        )
     return 0 if result.get("ok", True) else 1

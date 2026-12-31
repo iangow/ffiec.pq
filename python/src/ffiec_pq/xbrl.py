@@ -3,13 +3,13 @@
 from datetime import date
 from itertools import batched
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile
 
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ._files import archives, output_dir
+from ._provenance import open_source
 from .convert import staging
 
 _SCHEMA = pa.schema(
@@ -79,18 +79,24 @@ def ffiec_process_xbrls(
     data_dir=None,
     schema="ffiec",
     ns_prefix="cc",
+    archive=False,
 ) -> pl.DataFrame:
-    """Convert local Call Report XBRL archives and return a quarterly log."""
+    """Convert local XBRL ZIPs, optionally saving prior files in archive/."""
     files = archives(zipfiles, raw_data_dir, schema, "xbrl")
     root = output_dir(data_dir, schema)
     log = []
     for period, path in files:
         name = f"xbrl_{period:%Y%m%d}.parquet"
         with (
-            staging(root) as stage,
-            ZipFile(path) as z,
+            staging(root, archive) as stage,
+            open_source(path, period, "xbrl") as (z, meta),
             pq.ParquetWriter(
-                stage / name, _SCHEMA, compression="zstd"
+                stage / name,
+                _SCHEMA.with_metadata(
+                    meta
+                    | {"ffiec_table": "xbrl", "ffiec_ns_prefix": ns_prefix}
+                ),
+                compression="zstd",
             ) as writer,
         ):
             for block in batched(_facts(z, period, ns_prefix), 65536):

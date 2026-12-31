@@ -75,10 +75,11 @@ fp.ffiec_process(path, schedules=selected, data_dir="./pq")
 subset = fp.ffiec_scan_pqs("ffiec_float", data_dir="./pq", schedules=selected)
 ```
 
-This reads only those ZIP members, including all their parts. The subset
-goes under `./pq/ffiec/subsets/por+rc+ri/` so it cannot replace a complete
-quarter. Use the same selection when listing, scanning or checking it.
-Names ignore case and order. Include `POR` for the bank roster.
+The converter decompresses only the selected members, including all their
+parts. It reads the entire compressed ZIP once to compute its hash. The
+subset goes under `./pq/ffiec/subsets/por+rc+ri/` so it cannot replace a
+complete quarter. Use the same selection when listing, scanning or
+checking it. Names ignore case and order. Include `POR` for the bank roster.
 
 The FFIEC collector submits a form and buffers the entire compressed ZIP.
 It exposes no stable, seekable ZIP URL for the HTTP range technique used
@@ -87,6 +88,85 @@ Downloads check the archive date, member names and CRCs before replacement.
 A valid cached ZIP is reused offline. Use `force=True` to refresh it or
 replace a broken cache entry. The site reports a product-wide update
 date, so cache reuse can miss revisions to individual quarters.
+
+## Inspect a local repository
+
+These checks work offline with the base package. They leave files unchanged.
+
+```python
+print(fp.cached_ffiec("./raw"))
+print(fp.local_ffiec_periods("./pq"))
+report = fp.check_ffiec("2025-12-31", data_dir="./pq")
+print(report["missing_tables"], report["unreadable_tables"])
+print(fp.ffiec_file_metadata("./pq/ffiec/por_20251231.parquet"))
+```
+
+`cached_ffiec()` lists ZIPs and their sizes. A new download writes a
+`.zip.dcf` receipt with the filename, form URL, byte count, SHA-256 hash
+and UTC download time. The default inventory reads only names, sizes and
+receipts. Pass `verify=True` to check the ZIP members, dates and CRCs and
+compute `sha256` for each readable ZIP.
+
+* `recorded` means the receipt and size match. `verified` also requires the
+  ZIP hash to match `recorded_sha256`.
+* A manual ZIP without a receipt stays `untracked` even after verification.
+  A malformed receipt gives `invalid_receipt`. A size or hash difference
+  gives `mismatch`.
+* Zero-byte files show as `empty`. Verification flags damaged ZIPs as
+  `unreadable`.
+
+`local_ffiec_periods()` lists quarters with at least one requested table.
+`check_ffiec()` also reports a completely absent quarter. Both read only
+Parquet footers. By default they check all five typed tables, the schedule
+index and the roster. Use `format="xbrl"` for the separate XBRL inventory
+of either ZIPs or Parquet. Use `schedules=["RC", "RI"]` to inspect a TSV
+subset directory or `tables=["por", "ffiec_float"]` to check specific
+outputs within a directory.
+
+`complete` means all requested footers are readable. Check `provenance`
+separately. Files from the same conversion show as `consistent`. Older
+files with no source metadata show as `unknown`. Mixed builds or invalid
+metadata give `inconsistent`, and missing or unreadable files give
+`incomplete`. Only consistent sets report a shared source and build time.
+Use `ffiec_check_pq_keys()` to check the data rows.
+
+Each new quarterly Parquet footer records the input ZIP name, size and
+SHA-256 hash, quarter, format, table, schedule selection, package version
+and UTC conversion time. TSV files also record the hash of the item
+typing schema. XBRL files record the namespace prefix. Conversion adds
+the download time and URL only when the ZIP matches its receipt. The
+saved processing log lists its sources as JSON under `ffiec_sources`.
+The timestamps describe local operations. Inventory makes no claim about
+whether FFIEC has revised the data since download.
+
+## Keep earlier files
+
+Archiving is off by default. Enable it separately for download and
+conversion, including `ffiec_process_xbrls()` for XBRL.
+
+```python
+path = fp.download_ffiec_file(
+    "2025-12-31", raw_data_dir="./raw", force=True, archive=True
+)
+fp.ffiec_process(path, data_dir="./pq", archive=True)
+```
+
+Before replacement, the package copies the old files into a new
+`archive/<UTC timestamp>-<unique id>/` under the directory that holds
+them. A changed ZIP and its previous receipt stay together. A cache
+hit or a forced download of identical bytes creates no snapshot. In
+the latter case only the receipt is renewed.
+
+Every reconversion with archiving enabled preserves the quarterly files
+it replaces, even for the same input. A replaced processing log gets a
+separate snapshot. The original names are preserved. Normal scans skip
+these folders. To inspect an archived full quarter, pass the snapshot
+directory as `data_dir` with `schema=None` to `check_ffiec()`.
+
+The package stages and checks the new files before replacing any of
+them. It serializes writers per directory and rolls back replacements
+on installation errors. Each file is replaced individually, so a
+concurrent reader can briefly see a mixture of builds.
 
 ## Command line
 
@@ -99,18 +179,26 @@ export DATA_DIR="$PWD/pq"
 ffiec-pq available --json
 ffiec-pq download 2025-12-31
 ffiec-pq zips
+ffiec-pq cached --verify
 ffiec-pq convert "$RAW_DATA_DIR/ffiec/FFIEC CDR Call Bulk All Schedules 12312025.zip"
 ffiec-pq inventory --json
+ffiec-pq periods --json
+ffiec-pq check-period 2025-12-31
+ffiec-pq metadata "$DATA_DIR/ffiec/por_20251231.parquet"
 ffiec-pq check por IDRSSD date
-ffiec-pq convert --all --schedule RC --schedule RI
+ffiec-pq convert --all --schedule RC --schedule RI --archive
+ffiec-pq periods --schedule RC --schedule RI --table ffiec_float
 ```
 
 `python -m ffiec_pq` accepts the same commands. Use `--json` on any
-command. A failed key check exits with status 1. Use `--all` to process
-every local ZIP of the chosen format.
+command. A failed key check exits with status 1. So does `check-period`
+when files are missing, unreadable or have inconsistent provenance.
+Complete legacy quarters with unknown provenance pass. Use `--archive`
+on `download` or `convert` to preserve previous files. Use `--all` to
+process every local ZIP of the chosen format.
 
-For XBRL, pass `--format xbrl` to `download`, `zips` and `convert`.
-The Python equivalents are
+For XBRL, pass `--format xbrl` to `download`, `zips`, `cached`, `convert`,
+`periods` or `check-period`. To download and convert in Python, use
 
 ```python
 xbrl = fp.download_ffiec_file(

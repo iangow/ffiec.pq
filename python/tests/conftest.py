@@ -1,3 +1,6 @@
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
@@ -9,6 +12,18 @@ RC = "FFIEC CDR Call Schedule RC 03312024.txt"
 def schedule(cols, *rows):
     lines = ['"IDRSSD"\t' + cols, "\tDescription", *rows]
     return "".join(line + "\t\r\n" for line in lines)
+
+
+@pytest.fixture
+def collector(monkeypatch):
+    client = Mock()
+    fake = SimpleNamespace(
+        FFIECDownloader=lambda download_dir: client,
+        Product=SimpleNamespace(CALL_SINGLE="single"),
+        FileFormat={"TSV": "tsv", "XBRL": "xbrl"},
+    )
+    monkeypatch.setitem(sys.modules, "ffiec_data_collector", fake)
+    return client
 
 
 @pytest.fixture

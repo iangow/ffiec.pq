@@ -1,23 +1,25 @@
 """Convert quarter ZIPs without expanding them or materializing a quarter."""
 
+import json
 from collections import Counter, defaultdict
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
 
 import polars as pl
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from ._archive import install
 from ._files import DATA, archives, members, output_dir, selection
+from ._provenance import VERSION, open_source, utc_now
 from ._read import TYPES, batches, header, kind, read_por
 
 
 @contextmanager
-def staging(root):
+def staging(root, archive):
     """Validate everything in a quarter before replacing any of its files."""
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=root, prefix=".ffiec-") as temp:
@@ -26,8 +28,7 @@ def staging(root):
         paths = sorted(stage.glob("*.parquet"))
         for path in paths:
             pq.read_metadata(path)
-        for path in paths:
-            path.replace(root / path.name)
+        install(root, paths, archive=archive)
 
 
 def _plan(z, groups):
@@ -116,17 +117,25 @@ def _write_batch(columns, period, writers, shared):
 def _quarter(path, period, stage, schedules):
     log = []
     suffix = f"{period:%Y%m%d}.parquet"
-    with ZipFile(path) as z, ExitStack() as stack:
+    with (
+        open_source(path, period, "tsv", schedules) as (z, meta),
+        ExitStack() as stack,
+    ):
         groups = members(z, period, schedules)
         mapping, shared = _plan(z, groups)
         index = f"ffiec_schedules_{suffix}"
         if groups.keys() - {"por"}:
-            pq.write_table(_index(mapping, period), stage / index)
+            schedule_index = _index(mapping, period).replace_schema_metadata(
+                meta | {"ffiec_table": "ffiec_schedules"}
+            )
+            pq.write_table(schedule_index, stage / index)
             writers = {
                 key: stack.enter_context(
                     pq.ParquetWriter(
                         stage / f"ffiec_{key}_{suffix}",
-                        _long_schema(dtype),
+                        _long_schema(dtype).with_metadata(
+                            meta | {"ffiec_table": f"ffiec_{key}"}
+                        ),
                         compression="zstd",
                     )
                 )
@@ -136,7 +145,10 @@ def _quarter(path, period, stage, schedules):
             repairs = set()
             if key == "por":
                 pq.write_table(
-                    read_por(z, names[0], period), stage / f"por_{suffix}"
+                    read_por(z, names[0], period).replace_schema_metadata(
+                        meta | {"ffiec_table": "por"}
+                    ),
+                    stage / f"por_{suffix}",
                 )
             else:
                 for name in names:
@@ -155,7 +167,7 @@ def _quarter(path, period, stage, schedules):
                     "ok": True,
                 }
             )
-    return log
+    return log, meta
 
 
 def ffiec_process(
@@ -167,20 +179,25 @@ def ffiec_process(
     schedules=None,
     create_item_pqs=True,
     keep_process_data=None,
+    archive=False,
 ) -> pl.DataFrame:
     """Convert local All Schedules ZIPs and return one log row per schedule.
 
     Explicit ZIP paths need no raw directory. With no paths, discover all
     quarters and save the log. Subsets use a separate subdirectory, including
     when only one schedule is requested. Pass "por" to include the roster.
+    Set archive=True to save replaced files in archive/ before installation.
     """
     files = archives(zipfiles, raw_data_dir, schema, "tsv")
     schedules = selection(schedules)
     root = output_dir(data_dir, schema, schedules)
     results = []
+    sources = []
     for period, path in files:
-        with staging(root) as stage:
-            results.extend(_quarter(path, period, stage, schedules))
+        with staging(root, archive) as stage:
+            entries, meta = _quarter(path, period, stage, schedules)
+            results.extend(entries)
+            sources.append(meta)
             if create_item_pqs:
                 for name in (
                     "ffiec_items.parquet",
@@ -195,6 +212,16 @@ def ffiec_process(
     if keep_process_data is None:
         keep_process_data = zipfiles is None
     if keep_process_data:
-        with staging(root) as stage:
-            log.write_parquet(stage / "ffiec_process_data.parquet")
+        with staging(root, archive) as stage:
+            log.write_parquet(
+                stage / "ffiec_process_data.parquet",
+                metadata={
+                    "ffiec_table": "ffiec_process_data",
+                    "ffiec_pq_version": VERSION,
+                    "converted_at_utc": utc_now(),
+                    "ffiec_sources": json.dumps(
+                        sources, separators=(",", ":")
+                    ),
+                },
+            )
     return log

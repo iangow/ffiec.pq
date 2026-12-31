@@ -12,6 +12,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Ian D. Gow"}]
 dependencies = [
+    "filelock>=3.18,<4",
     "polars>=2.0",
     "pyarrow>=20",
     "tzdata; sys_platform == 'win32'",

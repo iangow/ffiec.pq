@@ -1,27 +1,13 @@
 """No external requests or real cache access."""
 
-import sys
 from datetime import date, datetime
 from io import BytesIO
 from types import SimpleNamespace
-from unittest.mock import Mock
 from zipfile import BadZipFile
 
 import pytest
 
 import ffiec_pq as fp
-
-
-@pytest.fixture
-def collector(monkeypatch):
-    client = Mock()
-    fake = SimpleNamespace(
-        FFIECDownloader=lambda download_dir: client,
-        Product=SimpleNamespace(CALL_SINGLE="single"),
-        FileFormat={"TSV": "tsv", "XBRL": "xbrl"},
-    )
-    monkeypatch.setitem(sys.modules, "ffiec_data_collector", fake)
-    return client
 
 
 def test_available(collector):
