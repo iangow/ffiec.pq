@@ -10,15 +10,15 @@ ffiec_check_pq_keys(
   cols,
   data_dir = NULL,
   schema = "ffiec",
-  prefix = ""
+  prefix = "",
+  schedules = NULL
 )
 }
 \arguments{
 \item{conn}{A valid DuckDB connection.}
 
-\item{schedule}{Optional character scalar giving the FFIEC schedule
-to check (e.g. \code{"rc"}, \code{"rci"}). Passed to
-[ffiec_scan_pqs()].}
+\item{schedule}{Output table name passed to \code{\link{ffiec_scan_pqs}},
+e.g. \code{"ffiec_float"} or \code{"por"}.}
 
 \item{cols}{Character vector of column names that together define
 the primary key and must also be non-missing.}
@@ -33,6 +33,9 @@ as the final directory.}
 
 \item{prefix}{Optional filename prefix used when the Parquet files
 were created (default \code{""}).}
+
+\item{schedules}{Optional input schedules identifying a subset produced by
+\code{\link{ffiec_process}}.}
 }
 \value{
 A tibble with one row per checked schedule and columns:
@@ -64,19 +67,14 @@ tool for Parquet files produced by [ffiec_process()].
 library(duckdb)
 con <- DBI::dbConnect(duckdb::duckdb())
 
-# Check IDRSSD-date uniqueness for the RC schedule
+# Check a table built from a selection of input schedules.
 ffiec_check_pq_keys(
   conn = con,
-  schedule = "rc",
-  cols = c("IDRSSD", "date")
+  schedule = "ffiec_float",
+  cols = c("IDRSSD", "date", "item"),
+  schedules = c("RC", "RI")
 )
-
-# Check all schedules
-schedules <- ffiec_list_pqs() |> dplyr::distinct(schedule) |> dplyr::pull()
-results <- purrr::map_dfr(
-  schedules,
-  \(s) ffiec_check_pq_keys(con, s, c("IDRSSD", "date"))
-)
+DBI::dbDisconnect(con)
 }
 
 }

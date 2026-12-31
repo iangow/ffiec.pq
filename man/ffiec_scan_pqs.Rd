@@ -12,14 +12,15 @@ ffiec_scan_pqs(
   schema = "ffiec",
   prefix = "",
   union_by_name = TRUE,
-  keep_filename = FALSE
+  keep_filename = FALSE,
+  schedules = NULL
 )
 }
 \arguments{
 \item{conn}{A valid DuckDB connection.}
 
-\item{schedule}{Optional character scalar giving the FFIEC schedule
-name (e.g. \code{"rc"}, \code{"rci"}, \code{"rcb"}). All matching Parquet
+\item{schedule}{Output table name, e.g. \code{"ffiec_float"} or
+\code{"por"}. All matching Parquet
 files of the form \code{\{prefix\}\{schedule\}_YYYYMMDD.parquet} are scanned.}
 
 \item{pq_file}{Optional character scalar giving a Parquet filename or
@@ -43,6 +44,9 @@ name when scanning multiple files (passed to DuckDB's
 
 \item{keep_filename}{Logical; whether to keep the original Parquet file name (passed to DuckDB's
 \code{read_parquet()}). Default is \code{FALSE}.}
+
+\item{schedules}{Optional input schedules identifying a subset produced by
+\code{\link{ffiec_process}}. Use \code{schedule} to name the output table.}
 }
 \value{
 A lazy \code{tbl} backed by DuckDB.

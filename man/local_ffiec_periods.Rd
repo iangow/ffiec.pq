@@ -29,12 +29,13 @@ check_ffiec(
 
 \item{schema}{Directory name. Use \code{NULL} for a direct path.}
 
-\item{format}{Either \code{"tsv"} (seven tables) or \code{"xbrl"} (one).}
+\item{format}{Either \code{"tsv"} (seven tables for a full quarter,
+six without the roster, one for the roster alone) or \code{"xbrl"} (one).}
 
 \item{tables}{Optional names of output tables to check, e.g. \code{"por"}.}
 
-\item{schedules}{Optional schedule names identifying an existing subset
-directory created by Python. Omit to check full quarters.}
+\item{schedules}{Optional schedule names identifying a subset created by
+R or Python. Omit to check full quarters. See \code{\link{ffiec_process}}.}
 
 \item{prefix}{Optional prefix on the Parquet filenames.}
 

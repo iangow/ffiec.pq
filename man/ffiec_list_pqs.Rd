@@ -4,7 +4,12 @@
 \alias{ffiec_list_pqs}
 \title{List generated FFIEC Parquet files}
 \usage{
-ffiec_list_pqs(data_dir = NULL, schema = "ffiec", all_files = FALSE)
+ffiec_list_pqs(
+  data_dir = NULL,
+  schema = "ffiec",
+  all_files = FALSE,
+  schedules = NULL
+)
 }
 \arguments{
 \item{data_dir}{Optional parent directory for Parquet output. If provided
@@ -19,6 +24,9 @@ directory directly without appending a schema subdirectory.}
 \item{all_files}{Logical; if \code{TRUE}, return all Parquet files in the
 resolved directory. If \code{FALSE} (default), only files with names
 ending in \code{_YYYYMMDD.parquet} are returned.}
+
+\item{schedules}{Optional selection passed to \code{\link{ffiec_process}}.
+Omit to list files from the full repository.}
 }
 \value{
 A tibble with one row per Parquet file and columns:

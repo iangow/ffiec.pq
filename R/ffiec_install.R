@@ -84,8 +84,9 @@
 
 .publish_quarter <- function(stage, zipfile, source, archive, prefix = "") {
   meta <- source$meta
-  tables <- .quarter_tables(meta$ffiec_format)
-  check <- .period_row(stage, source$day, meta$ffiec_format, tables, "*", prefix)
+  tables <- .quarter_tables(meta$ffiec_format, source$schedules)
+  scope <- .schedule_scope(source$schedules)
+  check <- .period_row(stage, source$day, meta$ffiec_format, tables, scope, prefix)
   if (!check$complete || check$provenance != "consistent" ||
       check$sha256 != meta$ffiec_source_sha256) {
     stop("Staged quarter failed validation for ", source$day)

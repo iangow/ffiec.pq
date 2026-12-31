@@ -22,15 +22,17 @@ pkgload::load_all(".", quiet = TRUE)
 schema <- arrow::read_parquet("python/src/ffiec_pq/data/ffiec_schema.parquet")
 stopifnot(identical(ffiec_schema, schema))
 kind <- args[3]
-paths <- args[-(1:3)]
-inventory <- local_ffiec_periods(args[2], schema = NULL, format = kind)
+schedules <- if (args[4] != "*") strsplit(args[4], ",", fixed = TRUE)[[1]]
+paths <- args[-(1:4)]
+inventory <- local_ffiec_periods(args[2], schema = NULL, format = kind,
+                                 schedules = schedules)
 stopifnot(nrow(inventory) == length(paths), all(inventory$complete),
           all(inventory$provenance == "consistent"))
 if (kind == "xbrl") {
     invisible(ffiec_process_xbrls(paths, data_dir = args[1], schema = NULL))
 } else {
     log <- ffiec_process(paths, data_dir = args[1], schema = NULL,
-                         keep_process_data = TRUE)
+                         schedules = schedules, keep_process_data = TRUE)
     stopifnot(all(log$ok))
 }
 """
@@ -110,33 +112,61 @@ def tsv_fixture(root):
     return path
 
 
-def compare_archives(paths, kind):
+def compare_archives(paths, kind, schedules=None):
+    selection = ",".join(schedules) if schedules else "*"
     with TemporaryDirectory() as r, TemporaryDirectory() as py:
         if kind == "xbrl":
             fp.ffiec_process_xbrls(paths, data_dir=py, schema=None)
         else:
             fp.ffiec_process(
-                paths, data_dir=py, schema=None, keep_process_data=True
+                paths,
+                data_dir=py,
+                schema=None,
+                schedules=schedules,
+                keep_process_data=True,
             )
         subprocess.run(
-            ["Rscript", "--vanilla", "-e", R_CODE, r, py, kind, *paths],
+            [
+                "Rscript",
+                "--vanilla",
+                "-e",
+                R_CODE,
+                r,
+                py,
+                kind,
+                selection,
+                *paths,
+            ],
             cwd=ROOT,
             check=True,
         )
-        inventory = fp.local_ffiec_periods(r, schema=None, format=kind)
+        inventory = fp.local_ffiec_periods(
+            r, schema=None, format=kind, schedules=schedules
+        )
         assert inventory.height == len(paths)
         assert inventory["complete"].all()
         assert (inventory["provenance"] == "consistent").all()
-        python_files = {p.name for p in Path(py).glob("*.parquet")}
-        assert python_files == {p.name for p in Path(r).glob("*.parquet")}
+
+        def files(root):
+            return {
+                Path(p).name: Path(p)
+                for p in fp.ffiec_list_pqs(
+                    root, None, all_files=True, schedules=schedules
+                )["full_name"]
+            }
+
+        python_files, r_files = files(py), files(r)
+        assert python_files.keys() == r_files.keys()
         for name in sorted(python_files):
-            compare(Path(py) / name, Path(r) / name)
+            compare(python_files[name], r_files[name])
 
 
 def main(files):
     if files == ["--fixture"]:
         with TemporaryDirectory() as root:
-            compare_archives([tsv_fixture(Path(root))], "tsv")
+            paths = [tsv_fixture(Path(root))]
+            for selection in (None, ["POR"], ["RCR"], ["RCR", "por", "rcr"]):
+                compare_archives(paths, "tsv", selection)
             compare_archives([xbrl_fixture(Path(root))], "xbrl")
         return
     if not files:

@@ -85,8 +85,8 @@ ffiec_list_zips <- function(raw_data_dir = NULL,
 #' disk before constructing the DuckDB query.
 #'
 #' @param conn A valid DuckDB connection.
-#' @param schedule Optional character scalar giving the FFIEC schedule
-#'   name (e.g. \code{"rc"}, \code{"rci"}, \code{"rcb"}). All matching Parquet
+#' @param schedule Output table name, e.g. \code{"ffiec_float"} or
+#'   \code{"por"}. All matching Parquet
 #'   files of the form \code{\{prefix\}\{schedule\}_YYYYMMDD.parquet} are scanned.
 #' @param pq_file Optional character scalar giving a Parquet filename or
 #'   glob pattern. May be a base name or relative path within the resolved
@@ -105,6 +105,8 @@ ffiec_list_zips <- function(raw_data_dir = NULL,
 #' @param keep_filename Logical; whether to keep the original Parquet file name (passed to DuckDB's
 #'   \code{read_parquet()}). Default is \code{FALSE}.
 #'
+#' @param schedules Optional input schedules identifying a subset produced by
+#'   \code{\link{ffiec_process}}. Use \code{schedule} to name the output table.
 #' @details
 #' Exactly one of \code{schedule} or \code{pq_file} must be supplied.
 #'
@@ -138,7 +140,8 @@ ffiec_scan_pqs <- function(conn,
                            schema = "ffiec",
                            prefix = "",
                            union_by_name = TRUE,
-                           keep_filename = FALSE) {
+                           keep_filename = FALSE,
+                           schedules = NULL) {
 
   stopifnot(DBI::dbIsValid(conn))
 
@@ -148,11 +151,16 @@ ffiec_scan_pqs <- function(conn,
     stop("Provide exactly one of `schedule` or `pq_file`.", call. = FALSE)
   }
 
+  schedules <- .normalize_schedules(schedules)
   pq_path <- resolve_out_dir(
     data_dir = data_dir,
     schema = schema,
-    prompt = !is.null(schedule)
+    prompt = !is.null(schedule),
+    schedules = schedules
   )
+  if (!is.null(schedules) && is.null(pq_path)) {
+    stop("Provide data_dir or set DATA_DIR to select a subset.")
+  }
   if (!is.null(pq_path)) {
     pq_path <- normalizePath(pq_path, mustWork = FALSE)
   }
@@ -225,9 +233,10 @@ ffiec_scan_pqs <- function(conn,
 #' tool for Parquet files produced by [ffiec_process()].
 #'
 #' @param conn A valid DuckDB connection.
-#' @param schedule Optional character scalar giving the FFIEC schedule
-#'   to check (e.g. \code{"rc"}, \code{"rci"}). Passed to
-#'   [ffiec_scan_pqs()].
+#' @param schedule Output table name passed to \code{\link{ffiec_scan_pqs}},
+#'   e.g. \code{"ffiec_float"} or \code{"por"}.
+#' @param schedules Optional input schedules identifying a subset produced by
+#'   \code{\link{ffiec_process}}.
 #' @param cols Character vector of column names that together define
 #'   the primary key and must also be non-missing.
 #' @param data_dir Optional parent directory containing FFIEC Parquet
@@ -254,19 +263,14 @@ ffiec_scan_pqs <- function(conn,
 #' library(duckdb)
 #' con <- DBI::dbConnect(duckdb::duckdb())
 #'
-#' # Check IDRSSD-date uniqueness for the RC schedule
+#' # Check a table built from a selection of input schedules.
 #' ffiec_check_pq_keys(
 #'   conn = con,
-#'   schedule = "rc",
-#'   cols = c("IDRSSD", "date")
+#'   schedule = "ffiec_float",
+#'   cols = c("IDRSSD", "date", "item"),
+#'   schedules = c("RC", "RI")
 #' )
-#'
-#' # Check all schedules
-#' schedules <- ffiec_list_pqs() |> dplyr::distinct(schedule) |> dplyr::pull()
-#' results <- purrr::map_dfr(
-#'   schedules,
-#'   \(s) ffiec_check_pq_keys(con, s, c("IDRSSD", "date"))
-#' )
+#' DBI::dbDisconnect(con)
 #' }
 #'
 #' @export
@@ -275,14 +279,16 @@ ffiec_check_pq_keys <- function(conn,
                                 cols,
                                 data_dir = NULL,
                                 schema = "ffiec",
-                                prefix = "") {
+                                prefix = "",
+                                schedules = NULL) {
 
   df <- ffiec_scan_pqs(conn = conn,
                        schedule = schedule,
                        data_dir = data_dir,
                        schema = schema,
                        prefix = prefix,
-                       union_by_name = TRUE)
+                       union_by_name = TRUE,
+                       schedules = schedules)
 
   res <- check_pk_and_non_null(df, cols)
 

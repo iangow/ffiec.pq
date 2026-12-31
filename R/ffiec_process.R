@@ -100,7 +100,7 @@ ffiec_set_repairs <- function(x, repairs) {
 
 #' Process schedule files from a bulk zip into Parquet
 #'
-#' Reads all schedule files within a bulk zip, combines multipart schedules by
+#' Reads selected schedules within a bulk zip, combines multipart schedules by
 #' \code{IDRSSD}, fixes percent-encoded pure item columns, and writes one Parquet
 #' file per schedule-date combination.
 #'
@@ -257,11 +257,12 @@ process_zip_por <- function(zipfile, inside_files, out_dir, metadata) {
 
 #' @keywords internal
 #' @noRd
-resolve_dirs <- function(raw_data_dir, data_dir, schema, zipfiles, format, archive) {
+resolve_dirs <- function(raw_data_dir, data_dir, schema, zipfiles, format, archive,
+                         schedules = NULL) {
   if (!is.logical(archive) || length(archive) != 1L || is.na(archive)) {
     stop("archive must be TRUE or FALSE.")
   }
-  out_dir <- resolve_out_dir(data_dir, schema)
+  out_dir <- resolve_out_dir(data_dir, schema, schedules = schedules)
   if (is.null(out_dir)) stop("Provide data_dir or set DATA_DIR.")
   if (is.null(zipfiles)) {
     zipfiles <- ffiec_list_zips(raw_data_dir, schema, type = format)$zipfile
@@ -281,17 +282,16 @@ resolve_in_dir <- function(raw_data_dir = NULL, schema = NULL,
 #' @keywords internal
 #' @noRd
 resolve_out_dir <- function(data_dir = NULL, schema = NULL,
-                            prompt = interactive()) {
+                            prompt = interactive(), schedules = NULL) {
   base <- ffiec_data_dir(data_dir, prompt = prompt)
 
   if (is.null(base) || !nzchar(base)) return(NULL)
-  if (is.null(schema)) base else file.path(base, schema)
+  root <- if (is.null(schema)) base else file.path(base, schema)
+  if (is.null(schedules)) return(root)
+  file.path(root, "subsets", paste(schedules, collapse = "+"))
 }
 
-process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive) {
-  source <- .source_info(zipfile, "tsv")
-  stage <- .new_stage(out_dir)
-  on.exit(unlink(stage, recursive = TRUE))
+.write_schedules <- function(zipfile, source, stage, parallel_worker) {
   date_raw <- format(source$day, "%Y%m%d")
   sched <- process_zip_schedules(
     zipfile, source$files, ffiec_schema, default_xbrl_to_readr(),
@@ -299,7 +299,7 @@ process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive) {
   )$files
 
   db <- DBI::dbConnect(duckdb::duckdb())
-  on.exit(DBI::dbDisconnect(db, shutdown = TRUE), add = TRUE, after = FALSE)
+  on.exit(DBI::dbDisconnect(db, shutdown = TRUE))
   if (parallel_worker) DBI::dbExecute(db, "SET THREADS = 1")
   for (dtype in names(arrow_types)) {
     make_long_pq(db, sched$parquet, dtype, stage, date_raw,
@@ -307,10 +307,23 @@ process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive) {
   }
   make_schedule_pq(sched$parquet, stage, date_raw,
                    prefix = "ffiec_", metadata = source$meta)
-  por <- process_zip_por(zipfile, source$files, stage, source$meta)
-  por$ok <- TRUE
   # The intermediate wide files disappear with the staging directory.
   sched$parquet <- paste0("ffiec_schedules_", date_raw, ".parquet")
+  sched
+}
+
+process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive, schedules) {
+  source <- .source_info(zipfile, "tsv", schedules)
+  stage <- .new_stage(out_dir)
+  on.exit(unlink(stage, recursive = TRUE))
+  sched <- por <- NULL
+  if (any(!is.na(source$files$schedule))) {
+    sched <- .write_schedules(zipfile, source, stage, parallel_worker)
+  }
+  if (anyNA(source$files$schedule)) {
+    por <- process_zip_por(zipfile, source$files, stage, source$meta)
+    por$ok <- TRUE
+  }
   out <- dplyr::bind_rows(sched, por) |>
     dplyr::select(-"date_raw") |>
     dplyr::relocate(dplyr::all_of(c(
@@ -366,7 +379,19 @@ process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive) {
 #'   packages \pkg{future} and \pkg{furrr} are installed.
 #' @param archive Save replaced files in timestamped subdirectories of
 #'   \code{archive/}. Defaults to \code{FALSE} for standalone conversions.
-#' @details Each quarter is staged and checked before replacing its files.
+#' @param schedules Optional character vector of TSV schedules. For example,
+#'   \code{c("RC", "RI", "POR")} includes every part of RC and RI plus the
+#'   roster. Use \code{"POR"} for the roster alone. The default \code{NULL}
+#'   processes all schedules and the roster.
+#' @details Selections are case-insensitive and ignore order and duplicates.
+#'   They go into a separate directory such as \code{subsets/por+rc+ri/}.
+#'   Use the same selection when listing, scanning or checking these files.
+#'   Missing schedules or incomplete selected parts stop conversion.
+#'   Only selected members are decompressed. The entire ZIP is still hashed.
+#'   For subsets the full content hash is included only when recorded in a
+#'   matching download receipt.
+#'
+#'   Each quarter is staged and checked before replacing its files.
 #'   A failed installation rolls back that quarter. Earlier completed
 #'   quarters remain available. The log names the schedule index or roster.
 #'   See \code{\link{ffiec_file_metadata}} for provenance.
@@ -379,13 +404,16 @@ ffiec_process <- function(zipfiles = NULL,
                           create_item_pqs = TRUE,
                           keep_process_data = NULL,
                           use_multicore = FALSE,
-                          archive = FALSE) {
-  dirs <- resolve_dirs(raw_data_dir, data_dir, schema, zipfiles, "tsv", archive)
+                          archive = FALSE,
+                          schedules = NULL) {
+  schedules <- .normalize_schedules(schedules)
+  dirs <- resolve_dirs(raw_data_dir, data_dir, schema, zipfiles, "tsv",
+                       archive, schedules)
   out_dir <- dirs$out_dir
   if (is.null(keep_process_data)) keep_process_data <- is.null(zipfiles)
   results <- .map_quarters(
     dirs$zipfiles, process_ffiec_zip, use_multicore, out_dir = out_dir,
-    parallel_worker = isTRUE(use_multicore), archive = archive
+    parallel_worker = isTRUE(use_multicore), archive = archive, schedules = schedules
   )
   out <- dplyr::bind_rows(lapply(results, "[[", "log"))
   if (isTRUE(create_item_pqs) || isTRUE(keep_process_data)) {
@@ -412,6 +440,8 @@ ffiec_process <- function(zipfiles = NULL,
 #' @param all_files Logical; if \code{TRUE}, return all Parquet files in the
 #'   resolved directory. If \code{FALSE} (default), only files with names
 #'   ending in \code{_YYYYMMDD.parquet} are returned.
+#' @param schedules Optional selection passed to \code{\link{ffiec_process}}.
+#'   Omit to list files from the full repository.
 #'
 #' @return A tibble with one row per Parquet file and columns:
 #' \describe{
@@ -432,9 +462,11 @@ ffiec_process <- function(zipfiles = NULL,
 #' @export
 ffiec_list_pqs <- function(data_dir = NULL,
                            schema = "ffiec",
-                           all_files = FALSE) {
+                           all_files = FALSE,
+                           schedules = NULL) {
 
-  out_dir <- resolve_out_dir(data_dir = data_dir, schema = schema)
+  schedules <- .normalize_schedules(schedules)
+  out_dir <- resolve_out_dir(data_dir, schema, schedules = schedules)
   if (is.null(out_dir)) {
     stop("Provide `data_dir` or set DATA_DIR.", call. = FALSE)
   }

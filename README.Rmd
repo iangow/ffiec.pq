@@ -74,6 +74,33 @@ time. The processing log's `parquet` column points to the schedule index
 or roster. The item dictionaries and optional log are installed separately
 after the quarters finish.
 
+## Select schedules
+
+Use `schedules` to process part of a local All Schedules ZIP. This example
+selects the balance sheet (RC), income statement (RI) and bank roster
+(POR) for a single quarter.
+
+```{r, eval = FALSE}
+zips <- ffiec_list_zips()
+path <- zips$zipfile[zips$date == as.Date("2026-09-30")]
+selected <- c("RC", "RI", "POR")
+
+ffiec_process(path, schedules = selected, archive = TRUE)
+ffiec_list_pqs(schedules = selected)
+check_ffiec("2026-09-30", schedules = selected)
+```
+
+R and Python use the same directory, here
+`DATA_DIR/ffiec/subsets/por+rc+ri/`. Names ignore case, order and
+duplicates. Each selection has its own tables, log and archive. Omit
+`schedules` for full quarters. Supply `"POR"` alone to write just the
+roster, or omit it from a selection to skip the roster.
+
+R hashes the compressed ZIP and decompresses only the selected members.
+It includes every part of each requested schedule and stops if a schedule
+or part is missing. For a subset, the hash of the full uncompressed data
+comes from a matching ZIP receipt when available.
+
 ## Read Parquet data
 
 Read the resulting Parquet data lazily through DuckDB.
@@ -90,6 +117,11 @@ por |>
   count(date) |>
   arrange(desc(date)) |>
   collect()
+
+# The output table is ffiec_float. The input schedules identify the subset.
+facts <- ffiec_scan_pqs(db, "ffiec_float", schedules = selected)
+facts |> count(item) |> collect()
+dbDisconnect(db)
 ```
 
 See the package website article "Data curation: the case of Call Reports" for a

@@ -12,7 +12,8 @@ ffiec_process(
   create_item_pqs = TRUE,
   keep_process_data = NULL,
   use_multicore = FALSE,
-  archive = FALSE
+  archive = FALSE,
+  schedules = NULL
 )
 }
 \arguments{
@@ -48,6 +49,11 @@ packages \pkg{future} and \pkg{furrr} are installed.}
 
 \item{archive}{Save replaced files in timestamped subdirectories of
 \code{archive/}. Defaults to \code{FALSE} for standalone conversions.}
+
+\item{schedules}{Optional character vector of TSV schedules. For example,
+\code{c("RC", "RI", "POR")} includes every part of RC and RI plus the
+roster. Use \code{"POR"} for the roster alone. The default \code{NULL}
+processes all schedules and the roster.}
 }
 \value{
 A tibble describing written Parquet files.
@@ -61,7 +67,15 @@ Input zip files may be supplied explicitly or discovered automatically
 from a resolved raw data directory. Output Parquet files are written to
 a resolved data directory.
 
-Each quarter is staged and checked before replacing its files.
+Selections are case-insensitive and ignore order and duplicates.
+  They go into a separate directory such as \code{subsets/por+rc+ri/}.
+  Use the same selection when listing, scanning or checking these files.
+  Missing schedules or incomplete selected parts stop conversion.
+  Only selected members are decompressed. The entire ZIP is still hashed.
+  For subsets the full content hash is included only when recorded in a
+  matching download receipt.
+
+  Each quarter is staged and checked before replacing its files.
   A failed installation rolls back that quarter. Earlier completed
   quarters remain available. The log names the schedule index or roster.
   See \code{\link{ffiec_file_metadata}} for provenance.

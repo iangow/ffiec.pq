@@ -151,16 +151,10 @@ cached_ffiec <- function(raw_data_dir = NULL, schema = "ffiec",
 }
 
 .inspect_periods <- function(data_dir, schema, format, tables, schedules, prefix, day = NULL) {
-  root <- resolve_out_dir(data_dir, schema, prompt = FALSE)
+  schedules <- .normalize_schedules(schedules)
+  root <- resolve_out_dir(data_dir, schema, prompt = FALSE, schedules = schedules)
   if (is.null(root)) stop("Provide data_dir or set DATA_DIR.")
-  scope <- "*"
-  if (!is.null(schedules)) {
-    if (!length(schedules) || anyNA(schedules) ||
-        any(!grepl("^[A-Za-z0-9]+$", schedules))) stop("Invalid schedule selection.")
-    schedules <- sort(unique(tolower(schedules)), method = "radix")
-    scope <- paste(schedules, collapse = ",")
-    root <- file.path(root, "subsets", paste(schedules, collapse = "+"))
-  }
+  scope <- .schedule_scope(schedules)
   expected <- .quarter_tables(format, schedules)
   if (is.null(tables)) tables <- expected
   if (!length(tables) || !all(tables %in% expected)) {
@@ -195,10 +189,11 @@ cached_ffiec <- function(raw_data_dir = NULL, schema = "ffiec",
 #'
 #' @param data_dir Parent of the Parquet directory. Defaults to DATA_DIR.
 #' @param schema Directory name. Use \code{NULL} for a direct path.
-#' @param format Either \code{"tsv"} (seven tables) or \code{"xbrl"} (one).
+#' @param format Either \code{"tsv"} (seven tables for a full quarter,
+#'   six without the roster, one for the roster alone) or \code{"xbrl"} (one).
 #' @param tables Optional names of output tables to check, e.g. \code{"por"}.
-#' @param schedules Optional schedule names identifying an existing subset
-#'   directory created by Python. Omit to check full quarters.
+#' @param schedules Optional schedule names identifying a subset created by
+#'   R or Python. Omit to check full quarters. See \code{\link{ffiec_process}}.
 #' @param prefix Optional prefix on the Parquet filenames.
 #' @return A tibble with one row per date having at least one requested table.
 #'   Includes counts, completeness, lists of missing or unreadable tables,

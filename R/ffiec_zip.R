@@ -73,8 +73,22 @@
   }, error = function(e) NULL, warning = function(w) NULL)
 }
 
-# Parse and check all members before converting the first schedule.
-.zip_manifest <- function(path, period, format) {
+# Use the same canonical names for paths, provenance and member selection.
+.normalize_schedules <- function(schedules) {
+  if (is.null(schedules)) return(NULL)
+  if (!is.character(schedules) || !length(schedules) || anyNA(schedules) ||
+      any(!grepl("^[A-Za-z0-9]+$", schedules))) {
+    stop("Invalid schedule selection. Supply names such as RC, RI or POR.")
+  }
+  sort(unique(stringr::str_to_lower(schedules, locale = "en")), method = "radix")
+}
+
+.schedule_scope <- function(schedules) {
+  if (is.null(schedules)) "*" else paste(schedules, collapse = ",")
+}
+
+# Check all member names and dates, then validate the requested parts.
+.zip_manifest <- function(path, period, format, schedules = NULL) {
   entries <- zip::zip_list(path)
   entries <- entries[entries$type == "file", , drop = FALSE]
   files <- entries$filename
@@ -96,13 +110,26 @@
     ), ignore_case = TRUE))
     if (anyNA(matches[, 1])) stop("Unexpected member for ", period)
     por <- is.na(matches[, 2])
-    if (sum(por) != 1L || all(por)) stop("Expected one POR and schedules for ", period)
+    keys <- stringr::str_to_lower(matches[, 2], locale = "en")
+    keys[por] <- "por"
+    if (is.null(schedules)) {
+      if (sum(por) != 1L || all(por)) stop("Expected one POR and schedules for ", period)
+    } else {
+      absent <- setdiff(schedules, keys)
+      if (length(absent)) stop("Missing schedule ", toString(absent), " for ", period)
+      keep <- keys %in% schedules
+      files <- files[keep]
+      matches <- matches[keep, , drop = FALSE]
+      por <- por[keep]
+      keys <- keys[keep]
+      if (sum(por) > 1L) stop("Multiple POR files for ", period)
+    }
     data <- tibble::tibble(
-      file = files, schedule = tolower(matches[, 2]), date = period,
+      file = files, schedule = ifelse(por, NA_character_, keys), date = period,
       date_raw = format(period, "%Y%m%d"),
       part = as.integer(matches[, 3]), n_parts = as.integer(matches[, 4])
     )
-    groups <- split(seq_along(files), ifelse(por, ".por", data$schedule))
+    groups <- split(seq_along(files), keys)
     for (i in groups) {
       if (length(i) == 1L && is.na(matches[i, 3])) next
       if (anyNA(data$part[i]) || anyNA(data$n_parts[i]) ||
@@ -112,20 +139,26 @@
       }
     }
   }
-  list(entries = entries, selected = selected, data = data)
+  list(entries = entries, selected = selected, data = data, schedules = schedules)
 }
 
 .file_hash <- function(path) {
   digest::digest(file = path, algo = "sha256", serialize = FALSE)
 }
 
-# Hash one member at a time. The digest covers sorted pairs of fixed-length
-# SHA-256 hashes of UTF-8 filenames and uncompressed contents, as in Python.
+# Check CRCs one member at a time. Only a full read can produce a content
+# digest, computed over sorted pairs of filename and content SHA-256 hashes.
 .content_hash <- function(path, manifest) {
   entries <- manifest$entries
   crc <- stringr::str_pad(as.character(entries$crc32), 8L, pad = "0")
   sha <- function(x) digest::digest(x, algo = "sha256", serialize = FALSE, raw = TRUE)
-  parts <- lapply(order(enc2utf8(entries$filename), method = "radix"), function(i) {
+  full <- is.null(manifest$schedules)
+  indices <- if (full) {
+    order(enc2utf8(entries$filename), method = "radix")
+  } else {
+    match(manifest$data$file, entries$filename)
+  }
+  parts <- lapply(indices, function(i) {
     name <- entries$filename[i]
     con <- unz(path, name, open = "rb")
     on.exit(close(con))
@@ -135,7 +168,7 @@
         digest::digest(bytes, algo = "crc32", serialize = FALSE) != crc[i]) {
       stop("ZIP integrity check failed for ", name)
     }
-    if (manifest$selected[i]) c(sha(charToRaw(enc2utf8(name))), sha(bytes))
+    if (full && manifest$selected[i]) c(sha(charToRaw(enc2utf8(name))), sha(bytes))
   })
-  digest::digest(do.call(c, parts), algo = "sha256", serialize = FALSE)
+  if (full) digest::digest(do.call(c, parts), algo = "sha256", serialize = FALSE)
 }
