@@ -6,9 +6,18 @@ toc-depth: 2
 
 [Install the Python package](getting-started.qmd#install) with the `download` extra for online work. Run `ffiec-pq` inside its environment. From the repository's `python/` directory you can prefix each command with `uv run --locked --extra download`.
 
+## Check the setup
+
+```sh
+ffiec-pq doctor
+ffiec-pq doctor --json
+```
+
+This offline check reports the package version, download support, both paths and where they came from. It reads the nearest `.env` saved by [Python setup](getting-started.qmd#setup) or the shell environment. Session-only settings in a notebook are private to that Python process. To check whether the data need updating, run `ffiec-pq update --dry-run`.
+
 ## First quarter
 
-Set the two parent directories in your shell. The commands below check the plan, download one ZIP if needed, create the tables and test the bank identifier and reporting date together.
+If you have no project settings, set the two parent directories in your shell. The commands below check the plan, download one ZIP if needed, create the tables and test the bank identifier and reporting date together.
 
 ```sh
 export RAW_DATA_DIR="$HOME/call-reports/raw"

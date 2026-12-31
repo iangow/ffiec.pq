@@ -12,6 +12,7 @@ from . import (
     available_ffiec,
     cached_ffiec,
     check_ffiec,
+    doctor,
     download_ffiec_file,
     ffiec_check_pq_keys,
     ffiec_file_metadata,
@@ -32,6 +33,7 @@ def _parser():
     parser = argparse.ArgumentParser(prog="ffiec-pq", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text in {
+        "doctor": "Check directory settings and download support offline",
         "available": "List reporting dates from FFIEC",
         "download": "Cache a full ZIP for one quarter",
         "zips": "List local bulk ZIPs",
@@ -161,6 +163,8 @@ def _parser():
 
 
 def _run(args):
+    if args.command == "doctor":
+        return doctor()
     if args.command == "available":
         return available_ffiec()
     if args.command == "download":
@@ -255,6 +259,18 @@ def main(argv=None):
                 print("No updates needed." if result.is_empty() else result)
         else:
             print(result.write_json() if args.json else result)
+        return 0
+    if args.command == "doctor" and not args.json:
+        print(f"ffiec-pq {result['version']}")
+        for name in ("raw_data_dir", "data_dir"):
+            path = result[name] or "not configured"
+            source = result[name + "_source"]
+            print(f"{name.upper()}: {path} ({source})")
+            if result[name]:
+                exists = result[name + "_ffiec_exists"]
+                print("  ffiec/ " + ("exists" if exists else "missing"))
+        status = "installed" if result["download_available"] else "missing"
+        print(f"ffiec-data-collector: {status}")
         return 0
     print(json.dumps(result, default=str) if args.json else result)
     if args.command == "check-period":

@@ -3,6 +3,7 @@
 .RData
 .Ruserdata
 .venv/
+.env
 README.html
 docs/
 /pkgdown/

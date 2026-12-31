@@ -1,3 +1,18 @@
+configure:
+  guide: getting-started
+  python: |-
+    import ffiec_pq as fp
+    fp.configure(raw_data_dir="./raw", data_dir="./pq")
+doctor:
+  guide: getting-started
+  python: |-
+    import ffiec_pq as fp
+    print(fp.doctor())
+reset_config:
+  guide: getting-started
+  python: |-
+    import ffiec_pq as fp
+    fp.reset_config()
 ffiec_raw_data_dir:
   guide: getting-started
   r: |-

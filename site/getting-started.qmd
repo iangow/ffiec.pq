@@ -60,13 +60,17 @@ Sys.setenv(
 ### Python
 
 ```python
-import os
-from pathlib import Path
+import ffiec_pq as fp
 
-home = Path.home() / "call-reports"
-os.environ["RAW_DATA_DIR"] = str(home / "raw")
-os.environ["DATA_DIR"] = str(home / "parquet")
+fp.configure(
+    raw_data_dir="~/call-reports/raw", data_dir="~/call-reports/parquet"
+)
+print(fp.doctor())
 ```
+
+For interactive setup, call [`fp.configure()`](python/configure.qmd) without arguments. It prompts only for missing directories and asks before saving to the current project's `.env` file. Keep that file out of Git. With explicit paths, the settings last for this Python session unless you request the save prompt with `save=True`.
+
+[`fp.doctor()`](python/doctor.qmd) reports the effective paths and download support offline. Explicit arguments override session settings, followed by the nearest `.env` and then environment variables. [`fp.reset_config()`](python/reset_config.qmd) clears the session overrides. The updater creates missing directories when it writes files.
 
 :::
 

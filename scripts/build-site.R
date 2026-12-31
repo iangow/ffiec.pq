@@ -89,7 +89,8 @@ common <- union(common, "check_ffiec")
 exports <- getNamespaceExports("ffiec.pq")
 py_exports <- run(file.path(bin, "python"),
                   c("-c", "import ffiec_pq; print(*ffiec_pq.__all__, sep='\\n')"), TRUE)
-stopifnot(all(exports %in% common), setequal(py_exports, setdiff(common, "index")))
+stopifnot(all(exports %in% common),
+          setequal(py_exports, setdiff(tools::file_path_sans_ext(py_files), "index")))
 
 # Examples show an actual call with the package's argument names.
 examples <- yaml::read_yaml("../scripts/calls.yml")
@@ -148,7 +149,7 @@ for (file in py_files) {
     topic <- if (name == "check_ffiec") "local_ffiec_periods" else name
     page(target, paste(name, "(Python)"),
          c(sprintf("[]{#ffiec_pq.%s}", name),
-           sprintf("[R equivalent](../reference/%s.qmd)", topic), "",
+           if (name %in% common) sprintf("[R equivalent](../reference/%s.qmd)", topic), "",
            text, example(name, "python")))
   }
 }

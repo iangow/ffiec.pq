@@ -23,6 +23,31 @@ interactive examples below.
 A source checkout needs the Parquet resources under `src/ffiec_pq/data`
 from Git LFS. A built wheel includes those resources.
 
+## Set up a repository
+
+In a console or notebook, run `fp.configure()` to enter just the missing
+directories. Press Enter to use the suggested paths. Confirm with `y` or
+`yes` to save the settings in the current directory's `.env` file. Keep
+this file out of Git. For a script, supply the paths directly.
+
+```python
+import ffiec_pq as fp
+
+fp.configure(raw_data_dir="./raw", data_dir="./pq")
+print(fp.doctor())
+```
+
+Directly supplied settings last for the session. Use `save=True` to request
+the save prompt. `fp.reset_config()` clears session overrides and leaves
+saved settings intact. No data directories are created by these calls.
+
+Function arguments override session settings, then the nearest `.env` in
+the working directory or its parents, then process environment variables.
+Use `PYTHON_DOTENV_DISABLED=1` to ignore project files. The CLI uses the
+same saved settings. Run `ffiec-pq doctor` or `ffiec-pq doctor --json`
+to check paths and download support offline. Use `update --dry-run` to
+check for new data online.
+
 ## One quarter
 
 Use separate parents for ZIPs and Parquet. Explicit arguments override

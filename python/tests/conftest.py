@@ -14,6 +14,16 @@ def schedule(cols, *rows):
     return "".join(line + "\t\r\n" for line in lines)
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch):
+    import ffiec_pq as fp
+
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    fp.reset_config()
+    yield
+    fp.reset_config()
+
+
 @pytest.fixture
 def collector(monkeypatch):
     client = Mock()

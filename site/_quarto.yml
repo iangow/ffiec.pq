@@ -81,7 +81,7 @@ quartodoc:
   title: Python reference
   sections:
     - title: Configuration
-      contents: [ffiec_raw_data_dir, ffiec_data_dir]
+      contents: [configure, doctor, reset_config, ffiec_raw_data_dir, ffiec_data_dir]
     - title: Inspecting the repository
       contents: [cached_ffiec, local_ffiec_periods, check_ffiec, ffiec_file_metadata]
     - title: Downloads and updates

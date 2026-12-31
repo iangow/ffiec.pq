@@ -1,6 +1,5 @@
 """Local repository layout and archive names shared with ffiec.pq."""
 
-import os
 import re
 from collections.abc import Iterable
 from datetime import date, datetime
@@ -8,6 +7,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import polars as pl
+
+from .config import _root
 
 PathLike = str | Path
 DATA = Path(__file__).with_name("data")
@@ -17,14 +18,6 @@ MEMBER = re.compile(
     r"(?:\s*\((\d+) of (\d+)\))?\.txt",
     re.I,
 )
-
-
-def _root(path, variable):
-    if path is None:
-        path = os.getenv(variable)
-    if not path:
-        raise ValueError(f"Provide {variable.lower()} or set {variable}.")
-    return Path(path).expanduser().resolve()
 
 
 def ffiec_data_dir(data_dir: PathLike | None = None) -> Path:

@@ -84,6 +84,9 @@ def check_links():
         "articles/index.html",
         "reference/update_ffiec.html",
         "python/update_ffiec.html",
+        "python/configure.html",
+        "python/doctor.html",
+        "python/reset_config.html",
     ):
         if page not in indexed:
             errors.add(f"Missing from search: {page}")
