@@ -11,7 +11,8 @@ ffiec_process(
   schema = "ffiec",
   create_item_pqs = TRUE,
   keep_process_data = NULL,
-  use_multicore = FALSE
+  use_multicore = FALSE,
+  archive = FALSE
 )
 }
 \arguments{
@@ -42,10 +43,11 @@ returned by \code{ffiec_process()} to
 If \code{NULL}, defaults to \code{TRUE} when \code{zipfiles} is
 \code{NULL} and \code{FALSE} when \code{zipfiles} is supplied.}
 
-\item{use_multicore}{Logical; whether to attempt parallel execution when
-reading Parquet metadata. If \code{TRUE} and the optional packages
-\pkg{future} and \pkg{furrr} are installed, operations are parallelized
-using a multisession plan. Defaults to \code{FALSE}.}
+\item{use_multicore}{Process quarters in parallel when the optional
+packages \pkg{future} and \pkg{furrr} are installed.}
+
+\item{archive}{Save replaced files in timestamped subdirectories of
+\code{archive/}. Defaults to \code{FALSE} for standalone conversions.}
 }
 \value{
 A tibble describing written Parquet files.
@@ -58,4 +60,9 @@ zip files into Parquet format, optionally creating item-level metadata.
 Input zip files may be supplied explicitly or discovered automatically
 from a resolved raw data directory. Output Parquet files are written to
 a resolved data directory.
+
+Each quarter is staged and checked before replacing its files.
+  A failed installation rolls back that quarter. Earlier completed
+  quarters remain available. The log names the schedule index or roster.
+  See \code{\link{ffiec_file_metadata}} for provenance.
 }

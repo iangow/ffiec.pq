@@ -10,7 +10,7 @@
 #'   \item{type}{XBRL type (e.g., \code{"xbrli:monetaryItemType"}, \code{"xbrli:pureItemType"}).}
 #' }
 #'
-#' @source Derived from FFIEC taxonomy concepts.xsd files (see data-raw/make_ffiec_schema.R).
+#' @source Derived from FFIEC taxonomy concepts.xsd files (see data-raw/ffiec_schema.R).
 #' @keywords internal
 #' @noRd
 NULL

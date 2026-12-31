@@ -1,7 +1,7 @@
 #' List FFIEC bulk zip files
 #'
 #' Scans a directory for FFIEC Call Report bulk zip files and returns
-#' a tibble with zipfile paths and report dates parsed from the filenames.
+#' a tibble with zipfile paths and quarter ends parsed from the filenames.
 #'
 #' This function is typically used to discover bulk zip files prior to
 #' calling [ffiec_process()].
@@ -25,9 +25,7 @@
 #'   }
 #'
 #' @details
-#' Filenames are expected to contain an 8-digit \code{MMDDYYYY} date token,
-#' which is parsed and returned as a \code{Date}. An error is raised if any
-#' matching file does not conform to this naming convention.
+#' Files with an unrecognized name or invalid quarter end are ignored.
 #'
 #' @return A tibble with columns:
 #' \describe{
@@ -60,100 +58,19 @@ ffiec_list_zips <- function(raw_data_dir = NULL,
 
   in_dir <- normalizePath(in_dir, mustWork = FALSE)
 
-  pattern <- switch(
-    type,
-    tsv  = "^FFIEC CDR Call Bulk All Schedules \\d{8}\\.zip$",
-    xbrl = "^FFIEC CDR Call Bulk XBRL \\d{8}\\.zip$",
-    stop("Unknown type: ", type, call. = FALSE)
-  )
-
-  files <- list.files(
-    in_dir,
-    pattern = pattern,
-    full.names = TRUE
-  )
-
-  if (length(files) == 0L) {
-    return(tibble::tibble(
-      zipfile = character(0),
-      date = as.Date(character(0))
-    ))
-  }
-
-  # Extract 8-digit token; keep only those that look like MMDDYYYY
-  mmddyyyy <- stringr::str_extract(basename(files), "\\d{8}")
-  keep_tok <- !is.na(mmddyyyy)
-
-  if (!any(keep_tok)) {
-    # No matching bulk zips found; return empty tibble rather than error
-    return(tibble::tibble(
-      zipfile = character(0),
-      date = as.Date(character(0))
-    ))
-  }
-
-  files2 <- files[keep_tok]
-  tok2   <- mmddyyyy[keep_tok]
-
-  date <- as.Date(tok2, format = "%m%d%Y")
-  keep_date <- !is.na(date)
-
-  # Drop files with unparseable date tokens (e.g., 13322025)
-  files3 <- files2[keep_date]
-  date3  <- date[keep_date]
-
-  if (length(files3) == 0L) {
-    return(tibble::tibble(
-      zipfile = character(0),
-      date = as.Date(character(0))
-    ))
-  }
-
+  product <- switch(type, tsv = "All Schedules", xbrl = "XBRL",
+                    stop("Unknown type: ", type, call. = FALSE))
+  pattern <- paste0("^FFIEC CDR Call Bulk ", product, " ([0-9]{8})[.]zip$")
+  files <- list.files(in_dir, pattern = pattern, full.names = TRUE, ignore.case = TRUE)
+  files <- files[!dir.exists(files)]
+  token <- sub(pattern, "\\1", basename(files), ignore.case = TRUE)
+  dates <- as.Date(token, format = "%m%d%Y")
+  keep <- format(dates, "%m%d") %in% c("0331", "0630", "0930", "1231")
   tibble::tibble(
-    zipfile = normalizePath(files3, mustWork = FALSE),
-    date = date3
+    zipfile = normalizePath(files[keep], mustWork = FALSE),
+    date = dates[keep]
   ) |>
     dplyr::arrange(.data$date, .data$zipfile)
-}
-
-#' Get a manifest of files inside an FFIEC call report bulk zip
-#'
-#' Lists the contents of a bulk zip file and parses schedule identifiers, report
-#' date, and multi-part file indicators from the internal filenames.
-#'
-#' @param zip_file Path to a bulk FFIEC zip file.
-#'
-#' @return A tibble with columns \code{file}, \code{schedule}, \code{date},
-#'   \code{date_raw}, \code{part}, and \code{n_parts}.
-#' @keywords internal
-#' @noRd
-get_cr_files <- function(zip_file) {
-  files <- unzip(zip_file, list = TRUE)$Name
-
-  tibble::tibble(file = files) |>
-    dplyr::filter(.data$file != "Readme.txt") |>
-    dplyr::mutate(
-      schedule = stringr::str_extract(basename(.data$file), "(?<=Schedule )[^ ]+"),
-      date_raw_mmddyyyy = stringr::str_extract(basename(.data$file), "\\d{8}"),
-      date = lubridate::mdy(.data$date_raw_mmddyyyy),
-      date_raw = format(.data$date, "%Y%m%d"),
-      part    = stringr::str_extract(basename(.data$file), "(?<=\\()\\d+(?= of )") |> as.integer(),
-      n_parts = stringr::str_extract(basename(.data$file), "(?<=of )\\d+(?=\\))") |> as.integer()
-    ) |>
-    dplyr::select(-.data$date_raw_mmddyyyy)
-}
-
-#' Determine POR kind from an internal filename
-#'
-#' @param inner_file Internal file path within the zip.
-#'
-#' @return A scalar character string giving the kind.
-#' @keywords internal
-#' @noRd
-por_kind <- function(inner_file) {
-  bn <- basename(inner_file)
-  if (grepl("Call Bulk POR", bn, fixed = TRUE)) return("por")
-  "por"
 }
 
 #' Scan FFIEC Parquet files into DuckDB

@@ -11,7 +11,8 @@ ffiec_process_xbrls(
   schema = "ffiec",
   use_multicore = FALSE,
   ns_prefix = "cc",
-  prefix = ""
+  prefix = "",
+  archive = FALSE
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ directory (using \code{ffiec_list_zips(type = "xbrl")}).}
 \item{ns_prefix}{XML namespace prefix to extract (default \code{"cc"}).}
 
 \item{prefix}{Optional filename prefix for output Parquet file names.}
+
+\item{archive}{Preserve replaced files under \code{archive/}. Defaults
+to \code{FALSE}. Each quarter is staged and checked before replacement.}
 }
 \value{
 A tibble with one row per processed zipfile, including the output

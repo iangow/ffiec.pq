@@ -191,4 +191,17 @@ ffiec_schema <-
   union(new_types) |>
   collect()
 
+# FFIEC 031 Schedule RC-R Part I, 56.a and 56.b. June and September
+# 2026 filings use unitRef="PURE". Include them even with older XBRL caches.
+buffers <- c("RCFALE89", "RCFALE90")
+missing_buffers <- setdiff(buffers, ffiec_schema$name)
+if (length(missing_buffers)) {
+  ffiec_schema <- rbind(
+    ffiec_schema,
+    data.frame(name = missing_buffers, type = "xbrli:pureItemType")
+  )
+}
+stopifnot(all(ffiec_schema$type[match(buffers, ffiec_schema$name)] ==
+                "xbrli:pureItemType"))
+
 usethis::use_data(ffiec_schema, internal = TRUE, overwrite = TRUE)

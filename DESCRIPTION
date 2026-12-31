@@ -2,7 +2,7 @@ Package: ffiec.pq
 Type: Package
 Title: Tools for Processing FFIEC Call Report Data
 Version: 0.3.5.9000
-Description: Utilities for downloading, parsing, and processing FFIEC Call
+Description: Utilities for inspecting, parsing, and processing FFIEC Call
     Report bulk data into columnar Parquet files suitable for analysis in R,
     Python, and SQL engines such as DuckDB.
 Authors@R: c(
@@ -17,6 +17,10 @@ Encoding: UTF-8
 LazyData: true
 Imports: 
     arrow,
+    digest,
+    filelock,
+    jsonlite,
+    zip (>= 3.0.0),
     dplyr,
     lubridate,
     purrr,
@@ -35,10 +39,13 @@ Suggests:
     tidyr,
     future,
     furrr,
-    xml2
+    xml2,
+    withr,
+    testthat (>= 3.1.0)
+Config/testthat/edition: 3
 Depends: 
     R (>= 4.1.0)
 URL: https://iangow.github.io/ffiec.pq/, https://github.com/iangow/ffiec.pq
 BugReports: https://github.com/iangow/ffiec.pq/issues
 Config/Needs/website: pkgdown, quarto
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

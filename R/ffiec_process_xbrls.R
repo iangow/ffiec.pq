@@ -21,6 +21,8 @@
 #'   \code{future::multisession()}.
 #' @param ns_prefix XML namespace prefix to extract (default \code{"cc"}).
 #' @param prefix Optional filename prefix for output Parquet file names.
+#' @param archive Preserve replaced files under \code{archive/}. Defaults
+#'   to \code{FALSE}. Each quarter is staged and checked before replacement.
 #'
 #' @return A tibble with one row per processed zipfile, including the output
 #'   Parquet basename. The attribute \code{"out_dir"} contains the resolved
@@ -33,69 +35,16 @@ ffiec_process_xbrls <- function(zipfiles = NULL,
                                 schema = "ffiec",
                                 use_multicore = FALSE,
                                 ns_prefix = "cc",
-                                prefix = "") {
-
-  dirs <- resolve_dirs(
-    raw_data_dir = raw_data_dir,
-    data_dir = data_dir,
-    schema = schema
-  )
-  in_dir  <- dirs$in_dir
+                                prefix = "",
+                                archive = FALSE) {
+  .check_prefix(prefix)
+  dirs <- resolve_dirs(raw_data_dir, data_dir, schema, zipfiles, "xbrl", archive)
   out_dir <- dirs$out_dir
-
-  if (is.null(out_dir)) {
-    stop("Provide `data_dir` or set `DATA_DIR`.", call. = FALSE)
-  }
-
-  # Only required if we need to discover zipfiles
-  if (is.null(zipfiles) && is.null(in_dir)) {
-    stop("Provide `zipfiles`, or `raw_data_dir`, or set RAW_DATA_DIR.", call. = FALSE)
-  }
-
-  if (is.null(zipfiles)) {
-    zipfiles <- ffiec_list_zips(
-      raw_data_dir = raw_data_dir,
-      schema = schema,
-      type = "xbrl"
-    )$zipfile
-
-    if (length(zipfiles) == 0L) {
-      stop("No FFIEC XBRL zip files found in the resolved input directory.", call. = FALSE)
-    }
-  }
-
-  zipfiles <- normalizePath(zipfiles, mustWork = TRUE)
-
-  use_parallel <- isTRUE(use_multicore) &&
-    requireNamespace("future", quietly = TRUE) &&
-    requireNamespace("furrr", quietly = TRUE)
-
-  out <- if (use_parallel) {
-
-    old_plan <- future::plan()
-    on.exit(future::plan(old_plan), add = TRUE)
-
-    future::plan(future::multisession)
-
-    furrr::future_map_dfr(
-      zipfiles,
-      process_xbrl_zip,
-      out_dir = out_dir,
-      ns_prefix = ns_prefix,
-      prefix = prefix
-    )
-
-  } else {
-
-    purrr::map_dfr(
-      zipfiles,
-      process_xbrl_zip,
-      out_dir = out_dir,
-      ns_prefix = ns_prefix,
-      prefix = prefix
-    )
-  }
-
+  rows <- .map_quarters(
+    dirs$zipfiles, process_xbrl_zip, use_multicore, out_dir = out_dir,
+    ns_prefix = ns_prefix, prefix = prefix, archive = archive
+  )
+  out <- dplyr::bind_rows(rows)
   attr(out, "out_dir") <- out_dir
   out
 }
@@ -103,7 +52,7 @@ ffiec_process_xbrls <- function(zipfiles = NULL,
 
 #' @keywords internal
 #' @noRd
-process_xbrl_zip <- function(zipfile, out_dir, ns_prefix = "cc", prefix = "") {
+process_xbrl_zip <- function(zipfile, out_dir, ns_prefix, prefix, archive) {
 
   if (!requireNamespace("xml2", quietly = TRUE)) {
     stop("Package 'xml2' is required to process XBRL files.", call. = FALSE)
@@ -118,30 +67,23 @@ process_xbrl_zip <- function(zipfile, out_dir, ns_prefix = "cc", prefix = "") {
     xml_attrs    = utils::getFromNamespace("xml_attrs", "xml2")
   )
 
-  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-  if (!dir.exists(out_dir)) stop("Could not create output directory: ", out_dir, call. = FALSE)
-
-  mmddyyyy <- stringr::str_extract(basename(zipfile), "\\d{8}")
-  if (is.na(mmddyyyy)) {
-    stop("Could not parse MMDDYYYY date from zip filename: ", basename(zipfile), call. = FALSE)
-  }
-
-  date     <- as.Date(mmddyyyy, format = "%m%d%Y")
+  source <- .source_info(zipfile, "xbrl")
+  date <- source$day
   date_raw <- format(date, "%Y%m%d")
-
-  inner_files <- utils::unzip(zipfile, list = TRUE) |>
-    dplyr::filter(grepl("\\.xbrl\\.xml$", .data$Name)) |>
-    dplyr::pull(.data$Name)
-
-  res <- purrr::map(
-    inner_files,
-    ~ process_xbrl_inner_file(zipfile, .x, ns_prefix = ns_prefix, x2 = x2)
-  )
-
-  xbrl_df <- dplyr::bind_rows(res)
-
-  out_path <- file.path(out_dir, sprintf("%sxbrl_%s.parquet", prefix, date_raw))
-  arrow::write_parquet(xbrl_df, out_path)
+  stage <- .new_stage(out_dir)
+  on.exit(unlink(stage, recursive = TRUE))
+  res <- lapply(source$files, function(member) {
+    facts <- process_xbrl_inner_file(zipfile, member, ns_prefix, x2)
+    if (!nrow(facts) || anyNA(facts$IDRSSD) || anyNA(facts$date) ||
+        any(facts$date != date)) {
+      stop("Invalid or missing XBRL facts for ", date, " in ", member)
+    }
+    facts
+  })
+  out_path <- file.path(stage, sprintf("%sxbrl_%s.parquet", prefix, date_raw))
+  meta <- c(source$meta, list(ffiec_table = "xbrl", ffiec_ns_prefix = ns_prefix))
+  .write_parquet(dplyr::bind_rows(res), out_path, meta)
+  .publish_quarter(stage, zipfile, source, archive, prefix)
 
   tibble::tibble(
     zipfile  = basename(zipfile),
@@ -151,8 +93,6 @@ process_xbrl_zip <- function(zipfile, out_dir, ns_prefix = "cc", prefix = "") {
   )
 }
 
-#' @keywords internal
-#' @noRd
 #' @keywords internal
 #' @noRd
 process_xbrl_inner_file <- function(zipfile, inner_file, ns_prefix = "cc", x2) {
@@ -200,7 +140,6 @@ process_xbrl_inner_file <- function(zipfile, inner_file, ns_prefix = "cc", x2) {
       IDRSSD  = as.integer(.data$IDRSSD),
       date    = as.Date(.data$date)
     ) |>
-    dplyr::select(-.data$attrs) |>
-    dplyr::select(.data$IDRSSD, .data$date, .data$schedule,
-                  .data$item, dplyr::everything())
+    dplyr::select(-"attrs") |>
+    dplyr::select("IDRSSD", "date", "schedule", "item", dplyr::everything())
 }

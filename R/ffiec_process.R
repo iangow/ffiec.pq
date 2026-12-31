@@ -14,6 +14,11 @@
 combine_call_parts <- function(dfs, key = "IDRSSD") {
   stopifnot(length(dfs) >= 1)
 
+  for (part in dfs) {
+    if (!key %in% names(part) || anyNA(part[[key]]) || anyDuplicated(part[[key]])) {
+      stop("Missing or duplicate ", key, " in schedule part.")
+    }
+  }
   Reduce(function(x, y) {
     z <- dplyr::full_join(x, y, by = key, suffix = c("", ".y"))
 
@@ -23,6 +28,9 @@ combine_call_parts <- function(dfs, key = "IDRSSD") {
     for (nm in overlap) {
       y_nm <- paste0(nm, ".y")
       if (y_nm %in% names(z)) {
+        if (any(z[[nm]] != z[[y_nm]], na.rm = TRUE)) {
+          stop("Conflicting values in multipart schedule for ", nm)
+        }
         z[[nm]] <- dplyr::coalesce(z[[nm]], z[[y_nm]])
         z[[y_nm]] <- NULL
       }
@@ -61,7 +69,7 @@ read_schedule_all_parts <- function(zipfile, files_tbl, schema, xbrl_to_readr) {
 
   df <- fix_pure_percent_cols(df, schema)
 
-  # attach repairs (existing) + attach ok (new)
+  # Joining schedule parts can discard their diagnostics.
   df <- ffiec_set_repairs(df, repairs)
   attr(df, "ok") <- ok
 
@@ -90,45 +98,6 @@ ffiec_set_repairs <- function(x, repairs) {
 
 # ---- INTERNAL: schedules ----
 
-#' Resolve and validate multipart count for a schedule/date group
-#'
-#' Uses the filename-encoded multipart information (if present) to determine
-#' the expected number of parts and validates it against the number of files
-#' actually found in the zip.
-#'
-#' @param files_tbl A tibble corresponding to a single schedule/date group
-#'   (i.e., one element of group_split()).
-#' @param zipfile Path to the zip file (used only for error messages).
-#'
-#' @return An integer scalar giving the resolved number of parts.
-#' @keywords internal
-#' @noRd
-resolve_n_parts <- function(files_tbl, zipfile) {
-  stopifnot(nrow(files_tbl) >= 1)
-
-  found_parts <- nrow(files_tbl)
-
-  # Claimed multipart count from filenames (may be all NA)
-  claimed <- files_tbl$n_parts[!is.na(files_tbl$n_parts)]
-  claimed_parts <- if (length(claimed)) max(claimed) else NA_integer_
-
-  if (!is.na(claimed_parts) && claimed_parts != found_parts) {
-    stop(
-      sprintf(
-        "Multipart count mismatch for schedule '%s' (%s) in zip '%s': claimed n_parts=%d, found %d file(s).",
-        files_tbl$schedule[[1]],
-        files_tbl$date_raw[[1]],
-        basename(zipfile),
-        claimed_parts,
-        found_parts
-      ),
-      call. = FALSE
-    )
-  }
-
-  dplyr::coalesce(claimed_parts, found_parts)
-}
-
 #' Process schedule files from a bulk zip into Parquet
 #'
 #' Reads all schedule files within a bulk zip, combines multipart schedules by
@@ -136,7 +105,7 @@ resolve_n_parts <- function(files_tbl, zipfile) {
 #' file per schedule-date combination.
 #'
 #' @param zipfile Path to the bulk zip file.
-#' @param inside_files A tibble as returned by \code{get_cr_files()}.
+#' @param inside_files Validated ZIP manifest.
 #' @param schema Arrow schema mapping.
 #' @param xbrl_to_readr XBRL-to-readr type mapping.
 #' @param out_dir Output directory for Parquet files.
@@ -175,54 +144,14 @@ process_zip_schedules <- function(zipfile, inside_files, schema,
     date_raw <- g$date_raw[[1]]
     date     <- g$date[[1]]
 
-    # Validate multipart structure and resolve number of parts
-    n_parts <- resolve_n_parts(g, zipfile)
-
-    if (n_parts > 1) {
-      # Missing part numbers
-      if (any(is.na(g$part))) {
-        stop(
-          sprintf(
-            "Missing part number for multipart schedule '%s' (%s) in zip '%s'.",
-            schedule, date_raw, basename(zipfile)
-          ),
-          call. = FALSE
-        )
-      }
-
-      # Duplicate part numbers
-      if (anyDuplicated(g$part)) {
-        stop(
-          sprintf(
-            "Duplicate part numbers for schedule '%s' (%s) in zip '%s'.",
-            schedule, date_raw, basename(zipfile)
-          ),
-          call. = FALSE
-        )
-      }
-
-      # Contiguity check: parts must be exactly 1..n_parts
-      expected <- seq_len(n_parts)
-      actual   <- sort(g$part)
-
-      if (!identical(actual, expected)) {
-        stop(
-          sprintf(
-            "Non-contiguous part numbers for schedule '%s' (%s) in zip '%s': expected {%s}, found {%s}.",
-            schedule, date_raw, basename(zipfile),
-            paste(expected, collapse = ", "),
-            paste(actual, collapse = ", ")
-          ),
-          call. = FALSE
-        )
-      }
-
-      g <- dplyr::arrange(g, .data$part)
-    }
+    # Part counts and contiguity have been checked by .zip_manifest().
+    g <- dplyr::arrange(g, .data$part)
+    n_parts <- nrow(g)
 
     # Read + combine parts (single group g)
     df <- read_schedule_all_parts(zipfile, g, schema, xbrl_to_readr)
     ok <- ffiec_get_ok(df)
+    if (!ok) stop("Unresolved parsing problems in ", schedule, " for ", date)
     repairs <- ffiec_get_repairs(df)
 
     out_path <- file.path(out_dir, sprintf("%s%s_%s.parquet", prefix, schedule, date_raw))
@@ -230,7 +159,7 @@ process_zip_schedules <- function(zipfile, inside_files, schema,
 
     tibble::tibble(
       type        = "schedule",
-      kind        = schedule,                 # <-- merge schedule/kind
+      kind        = schedule,
       date_raw    = date_raw,
       date        = date,
       parquet     = out_path,
@@ -238,7 +167,7 @@ process_zip_schedules <- function(zipfile, inside_files, schema,
       n_parts     = n_parts,
       repairs     = list(repairs),
       ok          = ok,
-      inner_files = list(basename(g$file))    # <-- list-column (1+ files)
+      inner_files = list(basename(g$file))
     )
   })
 
@@ -264,14 +193,14 @@ split_tsv_line <- function(line) strsplit(line, "\t", fixed = TRUE)[[1]]
 #' Process non-schedule POR files from a bulk zip into Parquet
 #'
 #' @param zipfile Path to the bulk zip file.
-#' @param inside_files A tibble as returned by \code{get_cr_files()}.
+#' @param inside_files Validated ZIP manifest.
 #' @param out_dir Output directory for Parquet files.
-#' @param prefix Prefix appended to Parquet file names.
+#' @param metadata Quarter source metadata.
 #'
 #' @return A tibble with \code{kind}, \code{date}, \code{date_raw}, \code{inner_file}, \code{parquet}.
 #' @keywords internal
 #' @noRd
-process_zip_por <- function(zipfile, inside_files, out_dir, prefix="") {
+process_zip_por <- function(zipfile, inside_files, out_dir, metadata) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
   targets <- inside_files |>
@@ -286,7 +215,7 @@ process_zip_por <- function(zipfile, inside_files, out_dir, prefix="") {
     inner_file <- row$file[[1]]
     date <- row$date[[1]]
     date_raw <- row$date_raw[[1]]
-    kind <- por_kind(inner_file)
+    kind <- "por"
 
     df <- read_por_from_zip(zipfile, inner_file) |>
       dplyr::mutate(
@@ -307,7 +236,10 @@ process_zip_por <- function(zipfile, inside_files, out_dir, prefix="") {
       out_dir,
       sprintf("%s_%s.parquet", kind, date_raw)
     )
-    arrow::write_parquet(df, out_path)
+    if (!"IDRSSD" %in% names(df) || anyNA(df$IDRSSD) || anyDuplicated(df$IDRSSD)) {
+      stop("Missing or duplicate IDRSSD in POR.")
+    }
+    .write_parquet(df, out_path, c(metadata, list(ffiec_table = "por")))
 
     tibble::tibble(
       type        = "por",
@@ -316,7 +248,7 @@ process_zip_por <- function(zipfile, inside_files, out_dir, prefix="") {
       date_raw    = date_raw,
       parquet     = basename(out_path),
       zipfile     = basename(zipfile),
-      n_parts     = 1,
+      n_parts     = 1L,
       repairs     = list(character(0)),
       inner_files = list(basename(inner_file))
     )
@@ -325,20 +257,19 @@ process_zip_por <- function(zipfile, inside_files, out_dir, prefix="") {
 
 #' @keywords internal
 #' @noRd
-resolve_dirs <- function(raw_data_dir = NULL, data_dir = NULL,
-                         schema = "ffiec") {
-
-  in_dir  <- resolve_in_dir(raw_data_dir = raw_data_dir, schema = schema)
-  out_dir <- resolve_out_dir(data_dir = data_dir, schema = schema)
-
-  if (!is.null(in_dir))  in_dir  <- normalizePath(in_dir,  mustWork = TRUE)
-  if (!is.null(out_dir)) out_dir <- normalizePath(out_dir, mustWork = FALSE)
-
-  list(in_dir = in_dir, out_dir = out_dir)
+resolve_dirs <- function(raw_data_dir, data_dir, schema, zipfiles, format, archive) {
+  if (!is.logical(archive) || length(archive) != 1L || is.na(archive)) {
+    stop("archive must be TRUE or FALSE.")
+  }
+  out_dir <- resolve_out_dir(data_dir, schema)
+  if (is.null(out_dir)) stop("Provide data_dir or set DATA_DIR.")
+  if (is.null(zipfiles)) {
+    zipfiles <- ffiec_list_zips(raw_data_dir, schema, type = format)$zipfile
+  }
+  list(out_dir = normalizePath(out_dir, mustWork = FALSE),
+       zipfiles = .input_files(zipfiles, format))
 }
 
-#' @keywords internal
-#' @noRd
 resolve_in_dir <- function(raw_data_dir = NULL, schema = NULL,
                            prompt = interactive()) {
   base <- ffiec_raw_data_dir(raw_data_dir, prompt = prompt)
@@ -357,95 +288,48 @@ resolve_out_dir <- function(data_dir = NULL, schema = NULL,
   if (is.null(schema)) base else file.path(base, schema)
 }
 
-# ---- PUBLIC: process one zip / many zips ----
-
-#' Process one FFIEC bulk zip file
-#'
-#' @param zipfile Path to a bulk FFIEC zip file.
-#' @param out_dir Output directory for Parquet files. If \code{NULL}, uses
-#'   \code{DATA_DIR} and \code{schema}.
-#' @param schema Subdirectory name under \code{DATA_DIR} (and \code{RAW_DATA_DIR} in
-#'   the multi-zip function). Defaults to \code{"ffiec"}.
-#' @keywords internal
-#' @noRd
-process_ffiec_zip <- function(zipfile, out_dir = NULL, use_multicore = FALSE) {
-
-  schema_tbl   <- ffiec_schema
-  xbrl_to_readr <- default_xbrl_to_readr()
-
-  inside <- get_cr_files(zipfile)
-
-  temp_dir <- tempdir()
-
-  # ---- schedules (returns list(out_dir=..., files=...)) ----
-  sched_res <- process_zip_schedules(
-    zipfile       = zipfile,
-    inside_files  = inside,
-    schema        = schema_tbl,
-    xbrl_to_readr = xbrl_to_readr,
-    out_dir       = temp_dir
-  )
-
-  sched <- sched_res$files |>
-    dplyr::mutate(
-      zipfile     = basename(zipfile),
-      repairs     = dplyr::coalesce(.data$repairs, list(character(0))),
-      inner_files = dplyr::coalesce(.data$inner_files, list(character(0)))
-    )
-
-  pqs <- sched$parquet
-  date_raw <-
-    zipfile |>
-    basename() |>
-    stringr::str_extract("\\d{8}") |>
-    as.Date(format = "%m%d%Y") |>
-    format("%Y%m%d")
+process_ffiec_zip <- function(zipfile, out_dir, parallel_worker, archive) {
+  source <- .source_info(zipfile, "tsv")
+  stage <- .new_stage(out_dir)
+  on.exit(unlink(stage, recursive = TRUE))
+  date_raw <- format(source$day, "%Y%m%d")
+  sched <- process_zip_schedules(
+    zipfile, source$files, ffiec_schema, default_xbrl_to_readr(),
+    out_dir = file.path(stage, "wide")
+  )$files
 
   db <- DBI::dbConnect(duckdb::duckdb())
-
-  if (use_multicore) {
-    # Limit DuckDB to a single thread if its operating within
-    # a multithreaded loop.
-    DBI::dbExecute(db, "SET THREADS = 1")
-  }
-
+  on.exit(DBI::dbDisconnect(db, shutdown = TRUE), add = TRUE, after = FALSE)
+  if (parallel_worker) DBI::dbExecute(db, "SET THREADS = 1")
   for (dtype in names(arrow_types)) {
-    make_long_pq(conn = db,
-                 pqs = pqs,
-                 dtype = dtype,
-                 out_dir = out_dir,
-                 date_raw = date_raw,
-                 prefix = "ffiec_")
+    make_long_pq(db, sched$parquet, dtype, stage, date_raw,
+                 prefix = "ffiec_", metadata = source$meta)
   }
-  make_schedule_pq(pqs,
-                   out_dir = out_dir,
-                   date_raw = date_raw,
-                   prefix = "ffiec_")
-  DBI::dbDisconnect(db)
-
-  # ---- POR (returns tibble) ----
-  por <- process_zip_por(
-    zipfile      = zipfile,
-    inside_files = inside,
-    out_dir      = out_dir
-  ) |>
-    dplyr::mutate(
-      zipfile     = basename(zipfile),
-      repairs     = dplyr::coalesce(.data$repairs, list(character(0))),
-      inner_files = dplyr::coalesce(.data$inner_files, list(character(0))),
-      ok = TRUE
-    )
-
+  make_schedule_pq(sched$parquet, stage, date_raw,
+                   prefix = "ffiec_", metadata = source$meta)
+  por <- process_zip_por(zipfile, source$files, stage, source$meta)
+  por$ok <- TRUE
+  # The intermediate wide files disappear with the staging directory.
+  sched$parquet <- paste0("ffiec_schedules_", date_raw, ".parquet")
   out <- dplyr::bind_rows(sched, por) |>
-    dplyr::select(-.data$date_raw) |>
-    dplyr::relocate(
-      .data$type, .data$kind, .data$date,
-      .data$parquet, .data$zipfile, .data$n_parts, .data$repairs, .data$inner_files
-    ) |>
+    dplyr::select(-"date_raw") |>
+    dplyr::relocate(dplyr::all_of(c(
+      "type", "kind", "date", "parquet", "zipfile", "n_parts", "repairs", "inner_files"
+    ))) |>
     dplyr::arrange(.data$date, .data$type, .data$kind)
+  .publish_quarter(stage, zipfile, source, archive)
+  list(log = out, source = source$meta)
+}
 
-  attr(out, "out_dir") <- out_dir
-  out
+.map_quarters <- function(paths, fun, use_multicore, ...) {
+  if (!isTRUE(use_multicore) || !requireNamespace("future", quietly = TRUE) ||
+      !requireNamespace("furrr", quietly = TRUE)) {
+    return(lapply(paths, fun, ...))
+  }
+  old_plan <- future::plan()
+  on.exit(future::plan(old_plan))
+  future::plan(future::multisession)
+  furrr::future_map(paths, fun, ...)
 }
 
 #' Process FFIEC call report bulk data
@@ -478,10 +362,14 @@ process_ffiec_zip <- function(zipfile, out_dir = NULL, use_multicore = FALSE) {
 #'   \code{"ffiec_process_data.parquet"} in the resolved output directory.
 #'   If \code{NULL}, defaults to \code{TRUE} when \code{zipfiles} is
 #'   \code{NULL} and \code{FALSE} when \code{zipfiles} is supplied.
-#' @param use_multicore Logical; whether to attempt parallel execution when
-#'   reading Parquet metadata. If \code{TRUE} and the optional packages
-#'   \pkg{future} and \pkg{furrr} are installed, operations are parallelized
-#'   using a multisession plan. Defaults to \code{FALSE}.
+#' @param use_multicore Process quarters in parallel when the optional
+#'   packages \pkg{future} and \pkg{furrr} are installed.
+#' @param archive Save replaced files in timestamped subdirectories of
+#'   \code{archive/}. Defaults to \code{FALSE} for standalone conversions.
+#' @details Each quarter is staged and checked before replacing its files.
+#'   A failed installation rolls back that quarter. Earlier completed
+#'   quarters remain available. The log names the schedule index or roster.
+#'   See \code{\link{ffiec_file_metadata}} for provenance.
 #'
 #' @return A tibble describing written Parquet files.
 #' @export
@@ -490,92 +378,21 @@ ffiec_process <- function(zipfiles = NULL,
                           schema = "ffiec",
                           create_item_pqs = TRUE,
                           keep_process_data = NULL,
-                          use_multicore = FALSE) {
-
-  dirs <- resolve_dirs(
-    raw_data_dir = raw_data_dir,
-    data_dir = data_dir,
-    schema = schema
-  )
-  in_dir  <- dirs$in_dir
+                          use_multicore = FALSE,
+                          archive = FALSE) {
+  dirs <- resolve_dirs(raw_data_dir, data_dir, schema, zipfiles, "tsv", archive)
   out_dir <- dirs$out_dir
-
-  if (is.null(out_dir)) {
-    stop("Provide `data_dir` or set `DATA_DIR`.", call. = FALSE)
+  if (is.null(keep_process_data)) keep_process_data <- is.null(zipfiles)
+  results <- .map_quarters(
+    dirs$zipfiles, process_ffiec_zip, use_multicore, out_dir = out_dir,
+    parallel_worker = isTRUE(use_multicore), archive = archive
+  )
+  out <- dplyr::bind_rows(lapply(results, "[[", "log"))
+  if (isTRUE(create_item_pqs) || isTRUE(keep_process_data)) {
+    .publish_extras(out_dir, isTRUE(create_item_pqs),
+                    if (isTRUE(keep_process_data)) out,
+                    lapply(results, "[[", "source"), archive)
   }
-
-  # Only required if we need to discover zipfiles
-  if (is.null(zipfiles) && is.null(in_dir)) {
-    stop("Provide `zipfiles`, or `raw_data_dir`, or set RAW_DATA_DIR.", call. = FALSE)
-  }
-
-  if (is.null(keep_process_data)) {
-    keep_process_data <- is.null(zipfiles)
-  }
-
-  if (is.null(zipfiles)) {
-    zipfiles <- ffiec_list_zips(raw_data_dir = raw_data_dir,
-                                schema = schema)$zipfile
-
-    keep <- stringr::str_detect(
-      basename(zipfiles),
-      stringr::regex("^FFIEC CDR Call Bulk All Schedules \\d{8}\\.zip$", ignore_case = TRUE)
-    )
-
-    zipfiles <- zipfiles[keep]
-
-    if (length(zipfiles) == 0L) {
-      stop("No FFIEC bulk zip files found in the resolved input directory.", call. = FALSE)
-    }
-  }
-
-  zipfiles <- normalizePath(zipfiles, mustWork = TRUE)
-
-  if (isTRUE(create_item_pqs)) {
-    ffiec_create_item_pqs(data_dir = data_dir, schema = schema,
-                          overwrite = TRUE)
-  }
-
-  use_parallel <- isTRUE(use_multicore) &&
-    requireNamespace("future", quietly = TRUE) &&
-    requireNamespace("furrr", quietly = TRUE)
-
-  out <- if (use_parallel) {
-
-    old_plan <- future::plan()
-    on.exit(future::plan(old_plan), add = TRUE)
-
-    future::plan(future::multisession)
-
-    furrr::future_map_dfr(
-      zipfiles,
-      process_ffiec_zip,
-      out_dir = out_dir,
-      use_multicore = use_multicore
-    )
-
-  } else {
-
-    purrr::map_dfr(
-      zipfiles,
-      process_ffiec_zip,
-      out_dir = out_dir,
-      use_multicore = use_multicore
-    )
-  }
-
-  if (FALSE) {
-    ffiec_create_item_schedules_pq(data_dir = data_dir, schema = schema,
-                                   overwrite = TRUE)
-  }
-
-  if (isTRUE(keep_process_data)) {
-    if (!requireNamespace("arrow", quietly = TRUE)) {
-      stop("Package 'arrow' is required to write Parquet files.", call. = FALSE)
-    }
-    arrow::write_parquet(out, file.path(out_dir, "ffiec_process_data.parquet"))
-  }
-
   attr(out, "out_dir") <- out_dir
   out
 }

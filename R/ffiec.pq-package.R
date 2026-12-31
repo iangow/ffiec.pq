@@ -1,6 +1,6 @@
 #' ffiec.pq: FFIEC Call Report Processing Tools
 #'
-#' Tools for downloading, parsing, and processing FFIEC Call Report bulk data,
+#' Tools for inspecting, parsing, and processing FFIEC Call Report bulk data,
 #' including conversion to Parquet format and integration with DuckDB.
 #'
 #' @details

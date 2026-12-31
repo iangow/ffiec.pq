@@ -174,22 +174,23 @@ This takes about five minutes to run (for me):
 results <- ffiec_process(use_multicore = FALSE) |> system_time()
 ```
 
-Note that, behind the scenes, the `ffiec_process()` extracts the data in two phases.
-In the first phase, it processes the data for each schedule for each quarter into Parquet file.
-This results in `r article_n(results)` Parquet files.
-In the second phase, `ffiec_process()` proceeds to organize the `r article_n(results)` schedule-and-quarter-specific Parquet files by variable type to facilitate working with the data.
-Once the data have been organized, the schedule-and-quarter-specific Parquet files are discarded.
+For each quarter, `ffiec_process()` first writes a temporary Parquet file for each schedule.
+It then organizes the data by variable type and creates the schedule index and roster.
+It checks the staged files before replacing the previous quarter's files.
+I can keep a copy of the previous files by setting `archive = TRUE`.
+I can also use `local_ffiec_periods()` to check for missing files and inspect the provenance recorded in their Parquet footers.
 
-The `results` table returned by the `ffiec_process()` function above reflects the outcome of the first phase, as that is when any problems arising from malformed data are expected to arise.
-If there were any issues in reading the data for a schedule in a quarter, then the variable `ok` for the corresponding row of `results` will be `FALSE`.
-We can easily confirm that all rows have `ok` equal to `TRUE`:
+The `results` table has one row per schedule or roster in each quarter.
+Its `parquet` column names the schedule index or roster that remains after the temporary files have been discarded.
+If a parsing problem remains after the repair attempts, processing stops and leaves the previous files for that quarter in place.
+A successful run has `ok` equal to `TRUE` for every row.
 
 ```{r}
 results |> count(ok)
 ```
 
 The results table also includes the field `repairs` that we can inspect to determine if any "repairs" were made to the data as it was processed in the first phase.
-As can be seen, a minority of the `r article_n(results)` first-phase files needed repairs.
+As can be seen, a minority of the `r article_n(results)` schedule and roster files needed repairs.
 I discuss these repairs in more detail in the article on [Call Report curation details](call-report-curation-details.html#handling-embedded-newlines-and-tabs).
 
 ```{r}

@@ -77,7 +77,15 @@ get_long <- function(conn, pq, dtype = "Float64", prefix = "") {
 get_longs <- function(conn, pqs, dtype = "Float64", prefix = "") {
   dfs <- lapply(pqs, function(x) get_long(conn, x, dtype = dtype, prefix = prefix))
   dfs <- Filter(Negate(is.null), dfs)
-  stopifnot(length(dfs) > 0L)
+  if (!length(dfs)) {
+    # A valid quarter can lack items of a particular type.
+    type <- switch(dtype, Float64 = "DOUBLE", Int32 = "INTEGER",
+                   Utf8 = "VARCHAR", Date32 = "DATE", Boolean = "BOOLEAN")
+    return(dplyr::tbl(conn, dbplyr::sql(paste0(
+      "SELECT NULL::INTEGER AS IDRSSD, NULL::DATE AS date, ",
+      "NULL::VARCHAR AS item, NULL::", type, " AS value WHERE FALSE"
+    ))))
+  }
   Reduce(dplyr::union_all, dfs)
 }
 
@@ -101,7 +109,8 @@ arrow_types <- c(
 #' @keywords internal
 #' @noRd
 make_long_pq <- function(conn, pqs, dtype = "float", out_dir, date_raw,
-                          prefix = "", distinct = FALSE, overwrite = TRUE) {
+                          prefix = "", distinct = FALSE, overwrite = TRUE,
+                          metadata = list()) {
   stopifnot(DBI::dbIsValid(conn))
 
   out <-
@@ -111,19 +120,24 @@ make_long_pq <- function(conn, pqs, dtype = "float", out_dir, date_raw,
   assert_no_dups(conn, out, keys = c("IDRSSD", "date", "item"))
   out_path <- file.path(out_dir,
                         sprintf("%s%s_%s.parquet", prefix, dtype, date_raw))
-  copy_to_parquet(conn, out, path = out_path, overwrite = overwrite)
+  copy_to_parquet(conn, out, path = out_path, overwrite = overwrite,
+                  metadata = c(metadata, list(ffiec_table = paste0(prefix, dtype))))
 }
 
 #' @keywords internal
 #' @noRd
 make_schedule_pq <- function(pqs, out_dir, date_raw,
-                             prefix = "", overwrite = TRUE) {
+                             prefix = "", overwrite = TRUE, metadata = list()) {
 
   schedule_tbl <- get_schedules(pqs, prefix = prefix)
-  out <- stats::aggregate(schedule ~ item, schedule_tbl, c)
-  out <- transform(out, date = as.Date(date_raw, "%Y%m%d"))
+  mapping <- split(schedule_tbl$schedule, schedule_tbl$item)
+  out <- tibble::tibble(
+    item = names(mapping),
+    schedule = unname(lapply(mapping, unique)),
+    date = as.Date(date_raw, "%Y%m%d")
+  )
   out_path <- file.path(out_dir, sprintf("%s%s_%s.parquet", prefix, "schedules", date_raw))
-  arrow::write_parquet(out, sink = out_path)
+  .write_parquet(out, out_path, c(metadata, list(ffiec_table = "ffiec_schedules")))
 }
 
 #' @keywords internal
@@ -155,7 +169,7 @@ assert_no_dups <- function(conn, tbl, keys = c("IDRSSD", "date", "item")) {
 
 #' @keywords internal
 #' @noRd
-copy_to_parquet <- function(conn, tbl, path, overwrite = TRUE) {
+copy_to_parquet <- function(conn, tbl, path, overwrite = TRUE, metadata = list()) {
   stopifnot(DBI::dbIsValid(conn), length(path) == 1L)
 
   path <- normalizePath(path, mustWork = FALSE)
@@ -163,9 +177,15 @@ copy_to_parquet <- function(conn, tbl, path, overwrite = TRUE) {
     stop("File exists: ", path, call. = FALSE)
   }
 
+  options <- "FORMAT PARQUET"
+  if (length(metadata)) {
+    pairs <- paste0(DBI::dbQuoteIdentifier(conn, names(metadata)), ": ",
+                    DBI::dbQuoteString(conn, unlist(metadata, use.names = FALSE)))
+    options <- paste0(options, ", KV_METADATA {", paste(pairs, collapse = ", "), "}")
+  }
   sql <- paste0(
     "COPY (", dbplyr::sql_render(tbl), ")\n",
-    "TO ", DBI::dbQuoteString(conn, path), " (FORMAT PARQUET)"
+    "TO ", DBI::dbQuoteString(conn, path), " (", options, ")"
   )
 
   DBI::dbExecute(conn, sql)

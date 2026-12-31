@@ -37,6 +37,7 @@ read_call_from_zip <- function(zipfile, inner_file, schema, xbrl_to_readr) {
 
   raw_cols <- get_header_from_zip_tsv(zipfile, inner_file)
   cols <- clean_cols(raw_cols)
+  check_header(cols, inner_file)
   expected_cols <- length(cols)
 
   ffiec_col_overrides <- default_ffiec_col_overrides()
@@ -445,21 +446,22 @@ read_por_from_zip <- function(zipfile, inner_file) {
   if (length(lines) < 1) stop("Empty file inside zip: ", inner_file)
 
   header <- clean_por_cols(split_tsv_line(lines[1]))
+  check_header(header, inner_file)
 
   skip <- 1L
-  if (length(lines) >= 2 && "IDRSSD" %in% header) {
-    row2 <- split_tsv_line(lines[2])
-    id_pos <- match("IDRSSD", header)
-    id_val <- if (!is.na(id_pos) && id_pos <= length(row2)) row2[[id_pos]] else NA_character_
-    id_is_data <- !is.na(readr::parse_integer(id_val, na = ""))
-    if (!id_is_data) skip <- 2L
+  if (length(lines) >= 2L) {
+    id <- trimws(sub("\\t.*$", "", lines[2]))
+    # Only skip known description rows. Malformed identifiers must fail.
+    if (tolower(gsub('^"|"$', "", id)) %in% c("", "idrssd", "id rssd")) {
+      skip <- 2L
+    }
   }
 
   safe_close(con1)
 
   spec <- stats::setNames(vector("list", length(header)), header)
   for (nm in header) spec[[nm]] <- readr::col_character()
-  if ("IDRSSD" %in% header) spec[["IDRSSD"]] <- readr::col_integer()
+  spec[["IDRSSD"]] <- readr::col_integer()
 
   con2 <- unz(zipfile, inner_file)
   on.exit(safe_close(con2), add = TRUE)
@@ -473,19 +475,15 @@ read_por_from_zip <- function(zipfile, inner_file) {
     show_col_types = FALSE
   )
 
-  if (getOption("ffiec.pq.debug", FALSE)) {
-    probs <- readr::problems(df)
-    if (nrow(probs) > 0) {
-      message("Parsing issues in ", inner_file)
-      print(probs)
-    }
-  }
+  if (nrow(readr::problems(df))) stop("Unresolved parsing problems in ", inner_file)
+  if (!nrow(df)) stop("No bank records in ", inner_file)
 
   ts_col <- "last_date_time_submission_updated_on"
   if (ts_col %in% names(df) && is.character(df[[ts_col]])) {
     x <- trimws(df[[ts_col]])
     x[x == ""] <- NA_character_
     ts_et <- as.POSIXct(x, format = "%Y-%m-%dT%H:%M:%S", tz = "America/New_York")
+    if (any(is.na(ts_et) & !is.na(x))) stop("Invalid submission time in ", inner_file)
     df[[ts_col]] <- lubridate::with_tz(ts_et, tzone = "UTC")
   }
 
@@ -513,6 +511,12 @@ clean_por_cols <- function(cols) {
   cols
 }
 
+check_header <- function(cols, inner_file) {
+  if (!identical(cols[1], "IDRSSD") || any(!nzchar(cols)) || anyDuplicated(cols)) {
+    stop("Invalid column names in ", inner_file)
+  }
+}
+
 #' Clean raw header column names for schedule TSVs
 #'
 #' @param cols Character vector of raw column names.
@@ -536,24 +540,8 @@ pct_to_prop <- function(x) {
   x <- trimws(x)
   x[x == ""] <- NA_character_
 
-  # nothing to do
-  if (all(is.na(x))) return(x)
-
-  has_percent <- grepl("%$", x)
-  has_number  <- grepl("[0-9]", x)
-
-  # numeric-looking values that do NOT end with %
-  bad <- has_number & !has_percent & !is.na(x)
-
-  if (any(bad)) {
-    stop(
-      "pct_to_prop(): found numeric values not ending in '%': ",
-      paste(unique(x[bad]), collapse = ", "),
-      call. = FALSE
-    )
-  }
-
-  # safe to parse
+  bad <- !is.na(x) & !grepl("^[+-]?[0-9]+([.][0-9]+)?%$", x)
+  if (any(bad)) stop("Invalid percentage: ", x[which(bad)[1]], call. = FALSE)
   readr::parse_number(x) / 100
 }
 
@@ -591,7 +579,9 @@ fix_pure_percent_cols <- function(df, schema) {
       if (is.character(x) && any(grepl("%", x, fixed = TRUE), na.rm = TRUE)) {
         pct_to_prop(x)
       } else {
-        as.double(x)
+        value <- suppressWarnings(as.double(x))
+        if (any(!is.na(x) & !is.finite(value))) stop("Invalid ratio.")
+        value
       }
     }))
 }

@@ -36,16 +36,14 @@ A tibble with columns:
 }
 \description{
 Scans a directory for FFIEC Call Report bulk zip files and returns
-a tibble with zipfile paths and report dates parsed from the filenames.
+a tibble with zipfile paths and quarter ends parsed from the filenames.
 }
 \details{
 This function is typically used to discover bulk zip files prior to
 calling [ffiec_process()].
 
 
-Filenames are expected to contain an 8-digit \code{MMDDYYYY} date token,
-which is parsed and returned as a \code{Date}. An error is raised if any
-matching file does not conform to this naming convention.
+Files with an unrecognized name or invalid quarter end are ignored.
 }
 \examples{
 \dontrun{
