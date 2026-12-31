@@ -58,8 +58,7 @@ ffiec_list_zips <- function(raw_data_dir = NULL,
 
   in_dir <- normalizePath(in_dir, mustWork = FALSE)
 
-  product <- switch(type, tsv = "All Schedules", xbrl = "XBRL",
-                    stop("Unknown type: ", type, call. = FALSE))
+  product <- .zip_product(type)
   pattern <- paste0("^FFIEC CDR Call Bulk ", product, " ([0-9]{8})[.]zip$")
   files <- list.files(in_dir, pattern = pattern, full.names = TRUE, ignore.case = TRUE)
   files <- files[!dir.exists(files)]

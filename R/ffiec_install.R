@@ -33,19 +33,33 @@
   path
 }
 
-.publish <- function(stage, files, archive, replace = file.rename) {
+.publish <- function(stage, files, archive, replace = file.rename, zip_digest = NULL) {
   root <- dirname(stage)
   src <- file.path(stage, files)
   dest <- file.path(root, files)
   if (anyDuplicated(files) || any(basename(files) != files)) stop("Invalid output names.")
-  # Open every new footer before replacing any file, including logs and dictionaries.
-  invisible(lapply(src, ffiec_file_metadata))
+  # ZIPs and receipts have already been checked. For a Parquet batch,
+  # open every staged footer, including the logs and dictionaries.
+  if (is.null(zip_digest)) {
+    invisible(lapply(src, ffiec_file_metadata))
+  } else if (length(files) != 2L || files[2] != paste0(files[1], ".dcf")) {
+    stop("Expected a ZIP and its receipt.")
+  }
   lock <- filelock::lock(file.path(root, ".ffiec-pq.lock"))
   on.exit(filelock::unlock(lock), add = TRUE)
   previous <- file.exists(dest)
   if (any(utils::file_test("-L", dest)) ||
       any(previous & !utils::file_test("-f", dest))) {
     stop("Expected regular files at output paths.")
+  }
+  # Compare under the writer lock. An unchanged ZIP needs only a fresh
+  # receipt, with no change to its modification time or archive.
+  if (!is.null(zip_digest) && previous[1] && .file_hash(dest[1]) == zip_digest) {
+    src <- src[2]
+    dest <- dest[2]
+    files <- files[2]
+    previous <- previous[2]
+    archive <- FALSE
   }
   if (any(previous)) {
     backup <- .snapshot(root, dest[previous], archive)

@@ -31,6 +31,62 @@ install.packages("pak")
 pak::pak("iangow/ffiec.pq")
 ```
 
+## Download and update from R
+
+Only online operations need Python. Install `reticulate` and select a
+Python environment containing `ffiec-data-collector`. For example, from
+the root of this checkout you can use the documentation environment
+created by `uv sync --locked`.
+
+```{r, eval = FALSE}
+install.packages("reticulate")
+reticulate::use_virtualenv(".venv", required = TRUE)
+library(ffiec.pq)
+
+available_ffiec() |> head()
+path <- download_ffiec_file("2026-09-30")
+```
+
+Alternatively, in a fresh session using a managed Python environment,
+declare `reticulate::py_require("ffiec-data-collector>=2.0.0rc2,<3")`
+before the first online call. The Python package `ffiec-pq` is optional.
+
+`download_ffiec_file()` reuses a valid ZIP offline. Use `force = TRUE`
+to replace it and `archive = TRUE` to retain the previous copy. For
+quarterly maintenance, start with a preview. An empty repository can
+require downloading the full history.
+
+```{r, eval = FALSE}
+update_ffiec(dry_run = TRUE)
+update_ffiec(periods = "2026-09-30", quiet = FALSE)
+update_ffiec()                         # Fill gaps and check recent quarters
+```
+
+The updater fills gaps throughout the history and checks the **latest 24
+listed quarters** for revisions. It uses each ZIP's receipt and the
+product-wide Call Updated date. A newer or unknown date triggers a
+download inside the window. Matching ZIP or content hashes let R reuse
+the existing Parquet files even when FFIEC repacks an archive.
+
+The result has one row per quarter requiring work. An empty result means
+the repository is current under the selected policy. During a preview,
+`NA` in `rebuild` means the decision depends on a fresh download. The
+preview contacts FFIEC for the listing and leaves both repositories
+unchanged.
+
+Updates default to `archive = TRUE`. A changed ZIP and its receipt are
+archived together. An identical download renews only the receipt. Each
+quarter is processed separately so you can rerun an interrupted update.
+
+```{r, eval = FALSE}
+update_ffiec(refresh = 0)               # Gaps and repairs only
+update_ffiec(refresh = "all")           # Check every quarter for revisions
+update_ffiec(offline = TRUE)            # Use only cached ZIPs, no Python
+update_ffiec(offline = TRUE, force_rebuild = TRUE)
+update_ffiec(schedules = c("RC", "RI"), dry_run = TRUE)
+update_ffiec(format = "xbrl", dry_run = TRUE)
+```
+
 ## Inspect the repository
 
 These functions work offline. They skip archived files and leave the
@@ -39,7 +95,7 @@ repository unchanged.
 ```{r, eval = FALSE}
 library(ffiec.pq)
 
-cached_ffiec()                   # ZIP sizes and Python download receipts
+cached_ffiec()                   # ZIP sizes and download receipts
 cached_ffiec(verify = TRUE)      # Also read and verify each ZIP
 local_ffiec_periods()            # One row per quarter with Parquet files
 check_ffiec("2026-09-30")        # Also reports a wholly missing quarter

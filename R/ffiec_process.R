@@ -259,9 +259,7 @@ process_zip_por <- function(zipfile, inside_files, out_dir, metadata) {
 #' @noRd
 resolve_dirs <- function(raw_data_dir, data_dir, schema, zipfiles, format, archive,
                          schedules = NULL) {
-  if (!is.logical(archive) || length(archive) != 1L || is.na(archive)) {
-    stop("archive must be TRUE or FALSE.")
-  }
+  .check_flag(archive, "archive")
   out_dir <- resolve_out_dir(data_dir, schema, schedules = schedules)
   if (is.null(out_dir)) stop("Provide data_dir or set DATA_DIR.")
   if (is.null(zipfiles)) {

@@ -15,8 +15,14 @@
   period
 }
 
+.zip_product <- function(format) {
+  if (identical(format, "tsv")) return("All Schedules")
+  if (identical(format, "xbrl")) return("XBRL")
+  stop("Expected 'tsv' or 'xbrl'.")
+}
+
 .zip_period <- function(path, format) {
-  product <- switch(format, tsv = "All Schedules", xbrl = "XBRL")
+  product <- .zip_product(format)
   pattern <- paste0("^FFIEC CDR Call Bulk ", product, " ([0-9]{8})[.]zip$")
   token <- stringr::str_match(
     basename(path), stringr::regex(pattern, ignore_case = TRUE)

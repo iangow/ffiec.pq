@@ -77,11 +77,11 @@ cached_ffiec <- function(raw_data_dir = NULL, schema = "ffiec",
 }
 
 .quarter_tables <- function(format, schedules = NULL) {
-  if (format == "xbrl") {
+  if (identical(format, "xbrl")) {
     if (length(schedules)) stop("Schedules apply only to TSV data.")
     return("xbrl")
   }
-  if (format != "tsv") stop("Expected 'tsv' or 'xbrl'.")
+  if (!identical(format, "tsv")) stop("Expected 'tsv' or 'xbrl'.")
   if (identical(schedules, "por")) return("por")
   c(paste0("ffiec_", names(arrow_types)), "ffiec_schedules",
     if (!length(schedules) || "por" %in% schedules) "por")

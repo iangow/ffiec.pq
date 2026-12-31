@@ -147,7 +147,8 @@ Regardless of the availability of paid curation services, in this note I will im
 
 The FFIEC [Bulk Data Download site](https://cdr.ffiec.gov/public/pws/downloadbulkdata.aspx) provides the Call Report data in two forms:
 zipped tab-delimited data files and zipped XBRL data files, one for each quarter.
-The package-site article [Getting the raw Call Report data](getting-raw-data.html) shows how to use Python and `ffiec_data_collector` to download these files into `RAW_DATA_DIR/ffiec`.
+The package-site article [Getting the raw Call Report data](getting-raw-data.html) shows how to download these files into `RAW_DATA_DIR/ffiec` from R or Python.
+In R, `update_ffiec(dry_run = TRUE)` previews the downloads and conversions needed to maintain both repositories.
 
 ## Processing the data
 

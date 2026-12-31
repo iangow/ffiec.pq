@@ -2,7 +2,7 @@ Package: ffiec.pq
 Type: Package
 Title: Tools for Processing FFIEC Call Report Data
 Version: 0.3.5.9000
-Description: Utilities for inspecting, parsing, and processing FFIEC Call
+Description: Utilities for downloading, inspecting, and processing FFIEC Call
     Report bulk data into columnar Parquet files suitable for analysis in R,
     Python, and SQL engines such as DuckDB.
 Authors@R: c(
@@ -36,12 +36,13 @@ Suggests:
     quarto,
     rmarkdown,
     rstudioapi,
+    reticulate,
     tidyr,
     future,
     furrr,
     xml2,
     withr,
-    testthat (>= 3.1.0)
+    testthat (>= 3.2.0)
 Config/testthat/edition: 3
 Depends: 
     R (>= 4.1.0)

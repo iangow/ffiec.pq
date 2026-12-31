@@ -23,7 +23,7 @@ keywords:
   - Call Reports
 ---
 
-This article shows how to download FFIEC Call Report bulk data using Python.
+This article shows how to download FFIEC Call Report bulk data from R or Python.
 It is based on the raw-data section of the original note
 ["Data curation: The case of Call Reports"](https://iangow.github.io/notes/published/curate_call_reports.html#sec-raw-data).
 
@@ -69,7 +69,35 @@ The R package will separately prompt for `RAW_DATA_DIR` and `DATA_DIR` in
 interactive sessions if either variable is missing when processing or reading
 the data.
 
-## Download TSV files
+## Download and update from R
+
+With the Python package `ffiec-data-collector` available to `reticulate`,
+the R package can list available quarters and download a ZIP directly.
+For example, with the documentation environment in `.venv` and R running
+from the repository root, I can use the following code.
+
+```r
+library(ffiec.pq)
+reticulate::use_virtualenv(".venv", required = TRUE)
+latest <- available_ffiec()$date[1]
+path <- download_ffiec_file(latest)
+cached_ffiec(verify = TRUE)
+```
+
+To maintain both the ZIPs and Parquet files, I use `update_ffiec()`.
+I first preview the work, as an initial run can fetch the entire history.
+
+```r
+update_ffiec(dry_run = TRUE)
+update_ffiec(periods = latest)
+```
+
+Without a period filter, the updater fills historical gaps and checks
+the latest 24 listed quarters for revisions. It archives replaced files
+by default. I can use `update_ffiec(offline = TRUE)` to work entirely
+from local ZIPs without Python. For XBRL data I add `format = "xbrl"`.
+
+## Download TSV files with Python
 
 The following code downloads the four most recent tab-delimited Call Report bulk
 files.
