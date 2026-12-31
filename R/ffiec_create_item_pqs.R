@@ -43,7 +43,9 @@ ffiec_create_item_pqs <- function(data_dir = NULL,
 
   # Load data lazily (only if needed)
   get_data <- function(name) {
-    get(name, envir = asNamespace("ffiec.pq"))
+    # Installed lazy datasets live in the package's exports, even when
+    # the caller uses ffiec.pq::ffiec_process() without attaching it.
+    getExportedValue("ffiec.pq", name)
   }
 
   written <- logical(length(dest_paths))
