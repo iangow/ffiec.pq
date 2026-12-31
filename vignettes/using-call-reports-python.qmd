@@ -7,7 +7,11 @@ engine: knitr
 
 [R and DuckDB version](using-call-reports-r.qmd)
 
-I start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow [Get started](../getting-started.qmd#install) to install `ffiec-pq` with the `download` extra and set the two parent directories. For the chart also install `matplotlib`.
+I start with the FFIEC bulk files and finish with a chart. The Python package handles downloading, converting and querying the data. Follow [Get started](../getting-started.qmd#install) to install `ffiec-pq` with the `download` extra and set the two parent directories. For the chart I use [`plotnine_polars`](https://iangow.github.io/plotnine_polars/).
+
+```sh
+python -m pip install plotnine-polars
+```
 
 ## Prepare five quarters
 
@@ -187,30 +191,38 @@ trend = (
 )
 ```
 
+I use `IDRSSD` to give each bank its own colour and the name from the final roster to label it in the legend.
+
 ```{python}
 #| label: fig-assets-python
 #| fig-alt: "Indexed assets for each of the five largest banks at five quarter ends."
 #| fig-width: 8
 #| fig-height: 4.7
-import matplotlib.pyplot as plt
+from plotnine_polars import aes, element_text, guide_legend
 
+labels = {
+    row["IDRSSD"]: row["bank"].split(",")[0]
+    for row in leaders.iter_rows(named=True)
+}
 colours = ["#006e65", "#b54c25", "#4853aa", "#ab3676", "#6a7414"]
-fig, ax = plt.subplots(figsize=(8, 4.7))
-ax.axhline(100, color="0.7", linewidth=1)
-for colour, bank in zip(colours, trend.partition_by("IDRSSD"), strict=True):
-    name = bank["bank"][-1].split(",")[0]
-    ax.plot(
-        bank["date"], bank["index"], marker="o",
-        color=colour, label=name,
+ticks = trend["date"].unique().sort().to_list()
+
+(
+    trend.ggplot(aes(x="date", y="index", color="factor(IDRSSD)"))
+    .geom_hline(yintercept=100, color="silver")
+    .geom_line(size=0.9)
+    .geom_point(size=2)
+    .scale_x_date(breaks=ticks, date_labels="%b %Y")
+    .scale_color_manual(values=colours, labels=labels)
+    .add_guides(color=guide_legend(nrow=2))
+    .labs(x="", y="Assets (Sep 2025 = 100)", color="")
+    .theme_minimal()
+    .add_theme(
+        figure_size=(8, 4.7), legend_position="bottom",
+        legend_text=element_text(size=8),
     )
-ticks = trend["date"].unique().sort()
-ax.set_xticks(ticks, ticks.dt.strftime("%b %Y"))
-ax.set_ylabel("Assets (Sep 2025 = 100)")
-ax.spines[["top", "right"]].set_visible(False)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1),
-          ncols=3, frameon=False, fontsize=8)
-fig.tight_layout()
-plt.show()
+    .show()
+)
 ```
 
 ```{python}
