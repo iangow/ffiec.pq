@@ -1,28 +1,195 @@
-<urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
-<url><loc>https://iangow.github.io/ffiec.pq/404.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/LICENSE-text.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/LICENSE.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/call-report-curation-details.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/curate-call-reports.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/getting-raw-data.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/index.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/using-call-reports-python.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/articles/using-call-reports-r.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/authors.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/index.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec.pq-package.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_check_pq_keys.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_data_dir.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_finalize_if_clean.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_item_details.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_items.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_list_pqs.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_list_zips.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_pivot.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_process.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_process_xbrls.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_raw_data_dir.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/ffiec_scan_pqs.html</loc></url>
-<url><loc>https://iangow.github.io/ffiec.pq/reference/index.html</loc></url>
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/update_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.994Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/index.html</loc>
+    <lastmod>2026-12-31T19:16:46.993Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_raw_data_dir.html</loc>
+    <lastmod>2026-12-31T19:16:46.992Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_process.html</loc>
+    <lastmod>2026-12-31T19:16:46.992Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_list_zips.html</loc>
+    <lastmod>2026-12-31T19:16:46.991Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_items.html</loc>
+    <lastmod>2026-12-31T19:16:46.991Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_finalize_if_clean.html</loc>
+    <lastmod>2026-12-31T19:16:46.990Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_data_dir.html</loc>
+    <lastmod>2026-12-31T19:16:46.990Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec.pq-package.html</loc>
+    <lastmod>2026-12-31T19:16:46.993Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/cached_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.989Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/update_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.999Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/index.html</loc>
+    <lastmod>2026-12-31T19:16:46.999Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_raw_data_dir.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_process.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_list_zips.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_file_metadata.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_check_pq_keys.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/check_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/available_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/getting-started.html</loc>
+    <lastmod>2026-12-31T19:16:11.757Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/authors.html</loc>
+    <lastmod>2026-12-31T19:16:47.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/using-call-reports-python.html</loc>
+    <lastmod>2026-12-31T19:16:47.038Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/getting-raw-data.html</loc>
+    <lastmod>2026-12-31T19:16:47.038Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/call-report-curation-details.html</loc>
+    <lastmod>2026-12-31T19:16:47.038Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/LICENSE-text.html</loc>
+    <lastmod>2026-12-31T19:16:47.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/curate-call-reports.html</loc>
+    <lastmod>2026-12-31T19:16:47.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/index.html</loc>
+    <lastmod>2026-12-31T19:16:11.757Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/articles/using-call-reports-r.html</loc>
+    <lastmod>2026-12-31T19:16:47.038Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/cli.html</loc>
+    <lastmod>2026-12-31T19:16:11.757Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/index.html</loc>
+    <lastmod>2026-12-31T19:16:11.757Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/cached_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/download_ffiec_file.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_data_dir.html</loc>
+    <lastmod>2026-12-31T19:16:46.997Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_list_pqs.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_pivot.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_process_xbrls.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/ffiec_scan_pqs.html</loc>
+    <lastmod>2026-12-31T19:16:46.998Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/python/local_ffiec_periods.html</loc>
+    <lastmod>2026-12-31T19:16:46.999Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/available_ffiec.html</loc>
+    <lastmod>2026-12-31T19:16:46.985Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/download_ffiec_file.html</loc>
+    <lastmod>2026-12-31T19:16:46.989Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_check_pq_keys.html</loc>
+    <lastmod>2026-12-31T19:16:46.990Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_file_metadata.html</loc>
+    <lastmod>2026-12-31T19:16:46.990Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_item_details.html</loc>
+    <lastmod>2026-12-31T19:16:46.991Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_list_pqs.html</loc>
+    <lastmod>2026-12-31T19:16:46.991Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_pivot.html</loc>
+    <lastmod>2026-12-31T19:16:46.992Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_process_xbrls.html</loc>
+    <lastmod>2026-12-31T19:16:46.992Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/ffiec_scan_pqs.html</loc>
+    <lastmod>2026-12-31T19:16:46.993Z</lastmod>
+  </url>
+  <url>
+    <loc>https://iangow.github.io/ffiec.pq/reference/local_ffiec_periods.html</loc>
+    <lastmod>2026-12-31T19:16:46.993Z</lastmod>
+  </url>
 </urlset>
-
